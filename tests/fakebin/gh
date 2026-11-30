@@ -88,13 +88,18 @@ case "$1 ${2:-}" in
     # FAKE_HEAD_REF (<git dir>:<branch>): the head follows that branch, as a
     # push to the PR branch would move it. FAKE_CONFLICTING_AT: the head sha
     # GitHub calls conflicting. FAKE_PENDING_VIEWS=N: the first N views of a
-    # head other than FAKE_HEAD show its check as pending.
+    # head other than FAKE_HEAD show its check as pending. FAKE_RUNNING_VIEWS=N:
+    # the first N views of any head show it as still running.
     h="${FAKE_HEAD:?}" m="${FAKE_MERGEABLE:-MERGEABLE}" c="${FAKE_CHECK:-SUCCESS}"
     [ -z "${FAKE_HEAD_REF:-}" ] || h=$(git --git-dir "${FAKE_HEAD_REF%%:*}" rev-parse "${FAKE_HEAD_REF#*:}")
     [ "${FAKE_CONFLICTING_AT:-}" != "$h" ] || m=CONFLICTING
     if [ "$h" != "$FAKE_HEAD" ] && [ -n "${FAKE_PENDING_VIEWS:-}" ]; then
       n=$(cat "$GH_LOG.views" 2>/dev/null || echo 0)
       if [ "$n" -lt "$FAKE_PENDING_VIEWS" ]; then echo $((n + 1)) > "$GH_LOG.views"; c=PENDING; fi
+    fi
+    if [ -n "${FAKE_RUNNING_VIEWS:-}" ]; then
+      n=$(cat "$GH_LOG.running" 2>/dev/null || echo 0)
+      if [ "$n" -lt "$FAKE_RUNNING_VIEWS" ]; then echo $((n + 1)) > "$GH_LOG.running"; c=; fi
     fi
     jq -n --arg h "$h" --arg m "$m" --arg c "$c" \
       --argjson l "${FAKE_PR_LABELS:-[]}" --argjson a "$added" --argjson f "${FAKE_FILES:-$default_files}" \

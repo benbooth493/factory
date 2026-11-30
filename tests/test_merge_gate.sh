@@ -31,7 +31,7 @@ write_config() {
 pass=0; fail=0
 run() { # run <name> <expected-exit> [env...]
   local name="$1" want="$2"; shift 2
-  : > "$GH_LOG"; rm -f "$GH_LOG.labels" "$GH_LOG.editfails" "$GH_LOG.views"
+  : > "$GH_LOG"; rm -f "$GH_LOG.labels" "$GH_LOG.editfails" "$GH_LOG.views" "$GH_LOG.running"
   set +e; env "$@" bash "$gate" 3 "$head" > "$tmp/out" 2>&1; got=$?; set -e
   if [ "$got" = "$want" ]; then pass=$((pass + 1)); echo "ok   $name"
   else fail=$((fail + 1)); echo "FAIL $name (exit $got, want $want)"; sed 's/^/     /' "$tmp/out"; fi
@@ -47,7 +47,17 @@ fi
 
 run "refuses when head moved since review" 1 FAKE_HEAD=0000000000000000000000000000000000000000
 run "refuses with failing check" 1 FAKE_HEAD="$head" FAKE_CHECK=FAILURE
-run "refuses with pending check" 1 FAKE_HEAD="$head" FAKE_CHECK=PENDING
+run "refuses when a check never finishes" 1 FAKE_HEAD="$head" FAKE_CHECK=PENDING FACTORY_GATE_CHECK_WAIT=0
+grep -q "pr merge" "$GH_LOG" && { fail=$((fail + 1)); echo "FAIL merged with a check still running"; } \
+  || { pass=$((pass + 1)); echo "ok   nothing merged while a check runs"; }
+# A check still running when Review calls the gate: wait for it, then merge.
+run "waits for a running check, then merges" 0 FAKE_HEAD="$head" FAKE_RUNNING_VIEWS=3 FACTORY_GATE_POLL=0
+if [ "$(cat "$GH_LOG.running")" = 3 ] && grep -q -- "--match-head-commit $head" "$GH_LOG"; then
+  pass=$((pass + 1)); echo "ok   polled until the check finished, merge pinned to the reviewed sha"
+else fail=$((fail + 1)); echo "FAIL did not wait for the running check"; cat "$tmp/out"; fi
+run "a failed check is not waited for" 1 FAKE_HEAD="$head" FAKE_CHECK=FAILURE FAKE_RUNNING_VIEWS=0
+grep -q "1 failed check" "$tmp/out" && { pass=$((pass + 1)); echo "ok   failed check named"; } \
+  || { fail=$((fail + 1)); echo "FAIL failed check not named"; cat "$tmp/out"; }
 run "refuses when GitHub reports conflicts but the base is merged in" 1 FAKE_HEAD="$head" FAKE_MERGEABLE=CONFLICTING
 
 # The base moves on after review. A change the branch does not touch merges
