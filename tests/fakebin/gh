@@ -80,6 +80,8 @@ case "$1 ${2:-}" in
     # FAKE_PR_LABELS: label names, FAKE_FILES: [{path,additions,deletions}],
     # FAKE_CLOSES: issue numbers the PR closes (all JSON arrays)
     # labels added by "pr edit" in this run show up too
+    # FAKE_REVIEWS (a JSON array) answers a reviews-only view
+    case " $* " in *" --json reviews "*) jq -n --argjson r "${FAKE_REVIEWS:-[]}" '{reviews: $r}'; exit 0 ;; esac
     added='[]'
     [ ! -f "${GH_LOG:-}.labels" ] || added=$(jq -Rn '[inputs]' "$GH_LOG.labels")
     default_files='[{"path":"b.txt","additions":1,"deletions":0}]'

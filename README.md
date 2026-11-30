@@ -297,6 +297,10 @@ Two more hooks tidy up: merged PRs' worktrees are removed at session start
 and after each merge (branch tips logged to `.claude/factory/cleanup.log`
 first), and the skills table above regenerates when a skill changes.
 
+**Comments**: on a public repo anyone can comment on a card or its PR. Lanes
+read comments through `board.sh thread`, which prints only those by people
+who can write to the repo (owner, member, collaborator) and factory's own.
+
 **Claims**: the `factory:wip` label is a per-card mutex, so two lanes never
 work the same card. `stop` releases them; `run` clears stale ones left by a
 crashed session.
