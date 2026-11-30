@@ -10,8 +10,11 @@ case "$1 ${2:-}" in
     echo "https://github.com/acme/app/issues/99" ;;
   "issue comment")
     cat >> "$log" ;;
-  "issue edit"|"issue reopen"|"label create"|"project item-add"|"project item-edit") : ;;
-  "issue view") echo '{"url": "https://github.com/acme/app/issues/12"}' ;;
+  "project item-edit") [ -z "${FAKE_MOVE_FAIL:-}" ] || { echo "fake gh: column missing" >&2; exit 1; } ;;
+  "issue edit"|"issue reopen"|"label create"|"project item-add") : ;;
+  "issue view")
+    # FAKE_LABELS: label names the issue carries (JSON array), default none
+    jq -n --argjson l "${FAKE_LABELS:-[]}" '{url: "https://github.com/acme/app/issues/12", labels: [$l[] | {name: .}]}' ;;
   "project item-list")
     printf '{"items": [%s, %s], "totalCount": 2}\n' \
       '{"id": "PVTI_12", "status": null, "labels": [], "content": {"type": "Issue", "number": 12, "title": "Export", "url": "https://github.com/acme/app/issues/12"}}' \

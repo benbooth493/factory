@@ -260,7 +260,8 @@ Everything else is optional and documented by example in
 `migrations`, `routing` and `codex`, `ui`, `collect`, `jev`, `lint`,
 `calibration`, `protected_branches`, column names, parallelism and bounce
 limits. Set `auto_merge: false` to have the gate stop at "all green" and
-leave the merge button to you.
+leave the merge button to you: the PR is held for a human like any other
+hold (below).
 
 ## Safety
 
@@ -287,14 +288,19 @@ Jev's `risk_veto` live, a green but sensitive change is held the same way.
 | Blocks | Why |
 |---|---|
 | `git worktree add` outside `.claude/worktrees/` | keeps parallel lanes out of each other's way |
-| `rm`, `find -delete`, `git clean` aimed at the project root or anything outside it | an agent's typo shouldn't cost you your home directory |
+| `rm`, `find -delete`, `git clean` aimed at the project root or anything outside it, `rm -rf *` in the root, and a delete through a variable the guard can't resolve (`rm -rf $DIR/`) | an agent's typo shouldn't cost you your home directory |
 | `git push --force` / `+refspec`, pushes to `main`, `master`, your base branch or `protected_branches`, remote branch deletion | only the gate touches main; `--force-with-lease` is fine on feature branches |
+| `gh pr merge` and the merge API, in a repo with `.claude/factory.json` | the merge gate is the only way factory merges; you can still merge yourself on GitHub or with `! gh pr merge` |
 | reading `.env*`, SSH keys, cloud credentials, `*.pem` (shell or Read tool) | secrets stay out of the transcript (`scripts/env-names.sh` lists variable names only) |
 | writing a live-looking API key into a file | read it from the environment instead |
 
 Two more hooks tidy up: merged PRs' worktrees are removed at session start
 and after each merge (branch tips logged to `.claude/factory/cleanup.log`
 first), and the skills table above regenerates when a skill changes.
+
+**Comments**: on a public repo anyone can comment on a card or its PR. Lanes
+read comments through `board.sh thread`, which prints only those by people
+who can write to the repo (owner, member, collaborator) and factory's own.
 
 **Claims**: the `factory:wip` label is a per-card mutex, so two lanes never
 work the same card. `stop` releases them; `run` clears stale ones left by a
@@ -328,6 +334,7 @@ python3 -m unittest discover -s tests
 bash tests/test_board.sh
 bash tests/test_merge_gate.sh
 bash tests/test_board_migrate.sh
+bash tests/test_worktree.sh
 bash tests/test_git_sync.sh
 bash tests/test_codex_lane.sh
 bash tests/test_shoot_refine.sh

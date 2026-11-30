@@ -7,6 +7,7 @@ Blocks, in any part of a compound command:
     anything outside the project (including ~ and /)
   * git push --force (use --force-with-lease) and pushes to the base branch,
     main or master
+  * gh pr merge (and the merge API) in a repo factory works: the merge gate merges
   * reading secret files (dotenv, SSH keys, cloud credentials)
 """
 
@@ -100,6 +101,9 @@ def check_worktree(words: List[str], root: str, here: str) -> Optional[str]:
 
 def _dangerous_target(target: str, root: str) -> Optional[str]:
     home = os.path.realpath(os.path.expanduser("~"))
+    if "$" in target or "`" in target:
+        # An unset or computed variable: `rm -rf $DIR/` is `rm -rf /` when DIR is empty.
+        return f"refusing to delete {target}: the guard cannot tell where it points; spell the path out"
     if target in ("/", home):
         return f"refusing to delete {target}"
     if target == root:
@@ -113,6 +117,8 @@ def check_delete(words: List[str], root: str, here: str) -> Optional[str]:
     prog = program(words)
     if prog in ("rm", "rmdir", "unlink", "shred"):
         for arg in positional(words[1:]):
+            if os.path.basename(arg) in ("*", ".*"):  # `rm -rf *` empties the directory it names
+                arg = os.path.dirname(arg) or "."
             reason = _dangerous_target(resolve(arg, here), root)
             if reason:
                 return reason
@@ -179,6 +185,20 @@ def check_push(words: List[str], root: str, here: str) -> Optional[str]:
     return None
 
 
+def check_merge(words: List[str], root: str, here: str) -> Optional[str]:
+    """Only in a repo factory works; elsewhere merging by hand is the user's business."""
+    if program(words) != "gh":
+        return None
+    by_cli = any(a == "pr" and b == "merge" for a, b in zip(words[1:], words[2:]))
+    by_api = "api" in words and any(re.search(r"pulls/\d+/merge$", w) for w in words)
+    if not (by_cli or by_api):
+        return None
+    if not os.path.isfile(os.environ.get("FACTORY_CONFIG") or os.path.join(root, ".claude", "factory.json")):
+        return None
+    return ("merging a PR directly is blocked: it skips the merge gate. Run scripts/merge-gate.sh "
+            "<pr> <reviewed-sha>; a PR held for a human is merged by that human")
+
+
 def check_secrets(words: List[str], root: str, here: str) -> Optional[str]:
     prog = program(words)
     if prog not in READERS:
@@ -194,7 +214,7 @@ def check_secrets(words: List[str], root: str, here: str) -> Optional[str]:
     return None
 
 
-CHECKS = (check_worktree, check_delete, check_push, check_secrets)
+CHECKS = (check_worktree, check_delete, check_push, check_merge, check_secrets)
 
 
 def evaluate(command: str, root: str, here: str) -> Optional[str]:

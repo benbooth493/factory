@@ -12,8 +12,9 @@ closed, the worktree is dead weight, so this removes it:
 What it removes, and what it never touches:
   PR MERGED  worktree removed, local branch deleted (the work is on the base)
   PR CLOSED  worktree removed, local branch KEPT (the work isn't anywhere else)
-  no PR, open PR, uncommitted changes, locked, detached, or the worktree this
-  runs from: left alone
+  no PR, open PR, a PR that does not hold the worktree's commit (an old PR
+  under a reused branch name), uncommitted changes, locked, detached, or
+  the worktree this runs from: left alone
 
 Before removing anything it appends the branch tip to
 .claude/factory/cleanup.log, so a branch can always be brought back:
@@ -72,14 +73,22 @@ def worktrees(root: str) -> List[Dict[str, object]]:
     return out
 
 
-def pr_state(root: str, repo: Optional[str], branch: str) -> Optional[str]:
-    cmd = [os.environ.get("FACTORY_GH", "gh"), "pr", "view", branch, "--json", "state", "--jq", ".state"]
+def pr_state(root: str, repo: Optional[str], branch: str, sha: str) -> Optional[str]:
+    """State of the branch's PR, only if that PR holds the commit the worktree is on.
+
+    gh finds a PR by branch name alone, and a reopened card gets its old
+    branch name back: without the commit check its new worktree would be
+    removed for the old, merged PR.
+    """
+    cmd = [os.environ.get("FACTORY_GH", "gh"), "pr", "view", branch, "--json", "state,commits",
+           "--jq", ".state, .commits[].oid"]
     if repo:
         cmd[4:4] = ["--repo", repo]
     try:
         r = subprocess.run(cmd, cwd=root, capture_output=True, text=True, timeout=20,
                            env=dict(os.environ, GH_PROMPT_DISABLED="1", GH_PAGER="cat"))
-        return r.stdout.strip().upper() or None if r.returncode == 0 else None
+        lines = r.stdout.split() if r.returncode == 0 else []
+        return lines[0].upper() if lines and sha in lines[1:] else None
     except (OSError, subprocess.TimeoutExpired):
         return None
 
@@ -96,7 +105,7 @@ def plan(root: str, here: str, repo: Optional[str]) -> List[Dict[str, object]]:
         status = git(path, "status", "--porcelain")
         if status is None or status:
             continue  # uncommitted work, or unreadable: never remove
-        state = pr_state(root, repo, str(wt["branch"]))
+        state = pr_state(root, repo, str(wt["branch"]), str(wt.get("sha", "")))
         if state in ("MERGED", "CLOSED"):
             actions.append(dict(wt, state=state, delete_branch=(state == "MERGED")))
     return actions

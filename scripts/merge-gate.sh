@@ -5,7 +5,8 @@
 #
 # Merges only when ALL of these hold:
 #   1. the PR's head is still exactly the commit the reviewer approved
-#   2. every reported check has passed
+#   2. every reported check has passed. Checks still running are waited for,
+#      up to $FACTORY_GATE_CHECK_WAIT seconds (default 900).
 #   3. the head merges with the current base without conflicts. When GitHub
 #      reports conflicts but git merges the base cleanly, the gate pushes that
 #      merge to the PR branch, waits for the checks on the new head (up to
@@ -22,11 +23,11 @@
 # migrations.allowed is true. Then migrations.command runs AFTER GitHub
 # confirms the merge, from the updated base, never before.
 #
-# Exit codes: 0 merged (or left for a human when auto_merge is false),
+# Exit codes: 0 merged,
 #             1 a gate failed, 2 bad usage or config,
 #             3 the PR conflicts with the base and needs manual resolution,
 #             4 held for a human (label factory:needs-human): merge policy,
-#               migrations, or the risk veto,
+#               migrations, the risk veto, or auto_merge is false,
 #             5 merged, but the migration command failed (PR comment posted).
 
 # shellcheck disable=SC2016  # backticks in PR comment text are Markdown, not expansions
@@ -81,6 +82,19 @@ hold() { # hold <reasons (one per line)>
   exit 4
 }
 
+# Wait until the PR's head is <sha>, it has at least <n> checks and none is
+# still running. Returns 1 after $FACTORY_GATE_CHECK_WAIT seconds.
+wait_for_checks() { # wait_for_checks <sha> <n>
+  SECONDS=0
+  until gh pr view "$pr" --repo "$repo" --json headRefOid,statusCheckRollup 2>/dev/null \
+      | jq -e --arg h "$1" --argjson n "$2" '
+          .headRefOid == $h and (.statusCheckRollup | length) >= $n
+          and all(.statusCheckRollup[]; (.conclusion // .state // "") | test("^(|PENDING|EXPECTED)$"; "i") | not)' >/dev/null; do
+    [ "$SECONDS" -lt "${FACTORY_GATE_CHECK_WAIT:-900}" ] || return 1
+    sleep "${FACTORY_GATE_POLL:-15}"
+  done
+}
+
 # 1. Head must still be the reviewed commit.
 view=$(gh pr view "$pr" --repo "$repo" \
   --json headRefOid,headRefName,baseRefName,mergeable,isDraft,state,statusCheckRollup,labels,files,changedFiles,additions,deletions,closingIssuesReferences)
@@ -89,12 +103,18 @@ head=$(jq -r .headRefOid <<<"$view")
 [ "$head" = "$reviewed" ] || die "PR #$pr head is $head but review approved $reviewed; re-review needed"
 [ "$(jq -r .baseRefName <<<"$view")" = "$base" ] || die "PR #$pr targets $(jq -r .baseRefName <<<"$view"), not $base"
 
-# 2. No failing or pending checks.
-bad=$(jq -r '[.statusCheckRollup[]?
-  | (.conclusion // .state // "")
-  | ascii_upcase
-  | select(. != "SUCCESS" and . != "NEUTRAL" and . != "SKIPPED")] | length' <<<"$view")
-[ "$bad" -eq 0 ] || die "PR #$pr has $bad check(s) not passing yet"
+# 2. No failing checks. A check still running is not a failure: leaving now
+#    would cost a second full review next wave, so wait for it and start over
+#    on whatever the PR looks like then.
+checks=$(jq -c '[.statusCheckRollup[]? | (.conclusion // .state // "") | ascii_upcase]' <<<"$view")
+running=$(jq '[.[] | select(test("^(|PENDING|EXPECTED)$"))] | length' <<<"$checks")
+bad=$(jq --argjson r "$running" '[.[] | select(. != "SUCCESS" and . != "NEUTRAL" and . != "SKIPPED")] | length - $r' <<<"$checks")
+[ "$bad" -eq 0 ] || die "PR #$pr has $bad failed check(s)"
+if [ "$running" -gt 0 ]; then
+  echo "merge-gate: $running check(s) still running on #$pr; waiting"
+  wait_for_checks "$head" 0 || die "PR #$pr has $running check(s) not passing yet; run the gate again"
+  exec bash "$0" "$pr" "$reviewed"
+fi
 
 # 3. Head merges with the current base, in a throwaway worktree.
 wt="$root/.claude/worktrees/gate-$pr-$$"
@@ -119,16 +139,8 @@ if [ "$(jq -r .mergeable <<<"$view")" = "CONFLICTING" ]; then
   echo "merge-gate: merged $base into #$pr; new head $new; waiting for its checks"
   # Running on the new head before CI reports on it would merge it unchecked,
   # so wait until it has as many checks as the old head and none is pending.
-  want=$(jq '.statusCheckRollup | length' <<<"$view")
-  SECONDS=0
-  until gh pr view "$pr" --repo "$repo" --json headRefOid,statusCheckRollup 2>/dev/null \
-      | jq -e --arg h "$new" --argjson n "$want" '
-          .headRefOid == $h and (.statusCheckRollup | length) >= $n
-          and all(.statusCheckRollup[]; (.conclusion // .state // "") | test("^(|PENDING|EXPECTED)$"; "i") | not)' >/dev/null; do
-    [ "$SECONDS" -lt "${FACTORY_GATE_CHECK_WAIT:-900}" ] \
-      || die "checks on the new head $new have not finished; run the gate again on $new"
-    sleep "${FACTORY_GATE_POLL:-15}"
-  done
+  wait_for_checks "$new" "$(jq '.statusCheckRollup | length' <<<"$view")" \
+    || die "checks on the new head $new have not finished; run the gate again on $new"
   cleanup; trap - EXIT
   exec bash "$0" "$pr" "$new"
 fi
@@ -140,7 +152,9 @@ fi
 labels=$(jq -c '[.labels[]?.name]' <<<"$view")
 card=$(jq -r '.headRefName | capture("^factory/(?<n>[0-9]+)(-|$)").n // empty' <<<"$view")
 for issue in $( { jq -r '.closingIssuesReferences[]?.number' <<<"$view"; echo "$card"; } | sort -u); do
-  more=$(gh issue view "$issue" --repo "$repo" --json labels --jq '[.labels[].name]' 2>/dev/null || echo '[]')
+  # An unread card must not pass for one with no labels: it may carry do-not-merge.
+  more=$(gh issue view "$issue" --repo "$repo" --json labels --jq '[.labels[].name]') \
+    || hold "could not read the labels of #$issue, so the merge policy cannot be checked"
   labels=$(jq -cn --argjson a "$labels" --argjson b "$more" '$a + $b | unique')
 done
 
@@ -255,11 +269,13 @@ if [ "$(jq -r '.jev.enabled // false' "$config")" = "true" ]; then
   [ "$rc" -ne 4 ] || hold "all gates green, but Jev's risk veto flags the change as sensitive"
 fi
 
+# Held like any other hold: without the label the next wave would pick the
+# card up from Review and review it again, every wave.
 if [ "$auto" = "false" ]; then
-  gh pr ready "$pr" --repo "$repo" >/dev/null 2>&1 || true
-  echo "merge-gate: all gates green for #$pr at $head; auto_merge is off, leaving it for a human"
-  [ -z "$migrations" ] || echo "merge-gate: after merging, apply migrations with: $mig_cmd"
-  exit 0
+  reason="all gates green; auto_merge is off, so a human merges"
+  [ -z "$migrations" ] || reason="$reason
+after merging, apply migrations with: $mig_cmd"
+  hold "$reason"
 fi
 
 gh pr ready "$pr" --repo "$repo" >/dev/null 2>&1 || true

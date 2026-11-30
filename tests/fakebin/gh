@@ -69,7 +69,8 @@ case "$1 ${2:-}" in
   "api rate_limit") echo 4000 ;;
   "issue view")
     # FAKE_ISSUE (a JSON object) answers full views; otherwise labels come
-    # from FAKE_LABELS (JSON array), default none
+    # from FAKE_LABELS (JSON array), default none. FAKE_ISSUE_FAIL fails the read.
+    [ -z "${FAKE_ISSUE_FAIL:-}" ] || { echo "fake gh: dial tcp: i/o timeout" >&2; exit 1; }
     if [ -n "${FAKE_ISSUE:-}" ]; then echo "$FAKE_ISSUE"; else echo "${FAKE_LABELS:-[]}"; fi ;;
   "issue edit"|"issue comment"|"label create") : ;;
   "pr comment")
@@ -79,19 +80,26 @@ case "$1 ${2:-}" in
     # FAKE_PR_LABELS: label names, FAKE_FILES: [{path,additions,deletions}],
     # FAKE_CLOSES: issue numbers the PR closes (all JSON arrays)
     # labels added by "pr edit" in this run show up too
+    # FAKE_REVIEWS (a JSON array) answers a reviews-only view
+    case " $* " in *" --json reviews "*) jq -n --argjson r "${FAKE_REVIEWS:-[]}" '{reviews: $r}'; exit 0 ;; esac
     added='[]'
     [ ! -f "${GH_LOG:-}.labels" ] || added=$(jq -Rn '[inputs]' "$GH_LOG.labels")
     default_files='[{"path":"b.txt","additions":1,"deletions":0}]'
     # FAKE_HEAD_REF (<git dir>:<branch>): the head follows that branch, as a
     # push to the PR branch would move it. FAKE_CONFLICTING_AT: the head sha
     # GitHub calls conflicting. FAKE_PENDING_VIEWS=N: the first N views of a
-    # head other than FAKE_HEAD show its check as pending.
+    # head other than FAKE_HEAD show its check as pending. FAKE_RUNNING_VIEWS=N:
+    # the first N views of any head show it as still running.
     h="${FAKE_HEAD:?}" m="${FAKE_MERGEABLE:-MERGEABLE}" c="${FAKE_CHECK:-SUCCESS}"
     [ -z "${FAKE_HEAD_REF:-}" ] || h=$(git --git-dir "${FAKE_HEAD_REF%%:*}" rev-parse "${FAKE_HEAD_REF#*:}")
     [ "${FAKE_CONFLICTING_AT:-}" != "$h" ] || m=CONFLICTING
     if [ "$h" != "$FAKE_HEAD" ] && [ -n "${FAKE_PENDING_VIEWS:-}" ]; then
       n=$(cat "$GH_LOG.views" 2>/dev/null || echo 0)
       if [ "$n" -lt "$FAKE_PENDING_VIEWS" ]; then echo $((n + 1)) > "$GH_LOG.views"; c=PENDING; fi
+    fi
+    if [ -n "${FAKE_RUNNING_VIEWS:-}" ]; then
+      n=$(cat "$GH_LOG.running" 2>/dev/null || echo 0)
+      if [ "$n" -lt "$FAKE_RUNNING_VIEWS" ]; then echo $((n + 1)) > "$GH_LOG.running"; c=; fi
     fi
     jq -n --arg h "$h" --arg m "$m" --arg c "$c" \
       --argjson l "${FAKE_PR_LABELS:-[]}" --argjson a "$added" --argjson f "${FAKE_FILES:-$default_files}" \

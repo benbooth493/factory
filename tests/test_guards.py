@@ -54,6 +54,24 @@ class BashGuardTest(unittest.TestCase):
                     "sudo rm -rf /etc", "echo hi && rm -rf ~/code", "rm -- -weird ../x"):
             self.assertBlocked(cmd)
 
+    def test_rm_through_a_variable(self):
+        os.environ["FACTORY_TEST_INSIDE"] = os.path.join(self.root, "build")
+        self.addCleanup(os.environ.pop, "FACTORY_TEST_INSIDE")
+        os.environ.pop("FACTORY_TEST_UNSET", None)
+        for cmd in ("rm -rf $HOME", 'rm -rf "$HOME/"', "rm -rf ${HOME}/code", 'rm -rf "$HOME"/*',
+                    "rm -rf $FACTORY_TEST_UNSET/", "rm -rf ${FACTORY_TEST_UNSET:-/}", "rm -rf $(pwd)/..",
+                    "rm -rf `pwd`", "find $HOME -name x -delete"):
+            self.assertBlocked(cmd)
+        self.assertAllowed("rm -rf $FACTORY_TEST_INSIDE")
+        self.assertAllowed("rm -rf ${FACTORY_TEST_INSIDE}/cache")
+
+    def test_rm_star(self):
+        for cmd in ("rm -rf *", "rm -rf ./*", "rm -rf .*", "cd src && rm -rf ../*"):
+            self.assertBlocked(cmd)
+        self.assertAllowed("rm -rf build/*")
+        self.assertAllowed("rm -f *.log")
+        self.assertAllowed("rm -rf *", here=os.path.join(self.root, "build"))
+
     def test_find_delete(self):
         self.assertAllowed("find build -name '*.o' -delete")
         self.assertBlocked("find / -name '*.log' -delete")
@@ -97,6 +115,21 @@ class BashGuardTest(unittest.TestCase):
         self.assertBlocked("git push origin release")
         self.assertBlocked("git push origin HEAD:staging")
         self.assertAllowed("git push origin factory/12")
+
+    # merges
+    def test_merge_outside_the_gate_blocked_in_a_factory_repo(self):
+        merges = ("gh pr merge 5 --squash --admin", "gh pr merge", "cd x && gh -R acme/app pr merge 5",
+                  "gh api -X PUT repos/acme/app/pulls/5/merge")
+        for cmd in merges:  # no factory.json: not a repo factory works
+            self.assertAllowed(cmd)
+        os.makedirs(os.path.join(self.root, ".claude"))
+        with open(os.path.join(self.root, ".claude", "factory.json"), "w") as fh:
+            json.dump({"repo": "acme/app"}, fh)
+        for cmd in merges:
+            self.assertBlocked(cmd)
+        for cmd in ("bash scripts/merge-gate.sh 5 abc123", "gh pr view 5 --json state", "gh pr list --search merge",
+                    "gh api repos/acme/app/pulls/5", "gh pr comment 5 --body 'ready to merge'"):
+            self.assertAllowed(cmd)
 
     # secrets
     def test_secret_reads_blocked(self):

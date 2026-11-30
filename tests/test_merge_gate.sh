@@ -31,7 +31,7 @@ write_config() {
 pass=0; fail=0
 run() { # run <name> <expected-exit> [env...]
   local name="$1" want="$2"; shift 2
-  : > "$GH_LOG"; rm -f "$GH_LOG.labels" "$GH_LOG.editfails" "$GH_LOG.views"
+  : > "$GH_LOG"; rm -f "$GH_LOG.labels" "$GH_LOG.editfails" "$GH_LOG.views" "$GH_LOG.running"
   set +e; env "$@" bash "$gate" 3 "$head" > "$tmp/out" 2>&1; got=$?; set -e
   if [ "$got" = "$want" ]; then pass=$((pass + 1)); echo "ok   $name"
   else fail=$((fail + 1)); echo "FAIL $name (exit $got, want $want)"; sed 's/^/     /' "$tmp/out"; fi
@@ -47,7 +47,17 @@ fi
 
 run "refuses when head moved since review" 1 FAKE_HEAD=0000000000000000000000000000000000000000
 run "refuses with failing check" 1 FAKE_HEAD="$head" FAKE_CHECK=FAILURE
-run "refuses with pending check" 1 FAKE_HEAD="$head" FAKE_CHECK=PENDING
+run "refuses when a check never finishes" 1 FAKE_HEAD="$head" FAKE_CHECK=PENDING FACTORY_GATE_CHECK_WAIT=0
+grep -q "pr merge" "$GH_LOG" && { fail=$((fail + 1)); echo "FAIL merged with a check still running"; } \
+  || { pass=$((pass + 1)); echo "ok   nothing merged while a check runs"; }
+# A check still running when Review calls the gate: wait for it, then merge.
+run "waits for a running check, then merges" 0 FAKE_HEAD="$head" FAKE_RUNNING_VIEWS=3 FACTORY_GATE_POLL=0
+if [ "$(cat "$GH_LOG.running")" = 3 ] && grep -q -- "--match-head-commit $head" "$GH_LOG"; then
+  pass=$((pass + 1)); echo "ok   polled until the check finished, merge pinned to the reviewed sha"
+else fail=$((fail + 1)); echo "FAIL did not wait for the running check"; cat "$tmp/out"; fi
+run "a failed check is not waited for" 1 FAKE_HEAD="$head" FAKE_CHECK=FAILURE FAKE_RUNNING_VIEWS=0
+grep -q "1 failed check" "$tmp/out" && { pass=$((pass + 1)); echo "ok   failed check named"; } \
+  || { fail=$((fail + 1)); echo "FAIL failed check not named"; cat "$tmp/out"; }
 run "refuses when GitHub reports conflicts but the base is merged in" 1 FAKE_HEAD="$head" FAKE_MERGEABLE=CONFLICTING
 
 # The base moves on after review. A change the branch does not touch merges
@@ -147,9 +157,11 @@ run "jev unavailable fails open" 0 FAKE_HEAD="$head" AI_GATEWAY_API_KEY= FACTORY
 unset FACTORY_JEV_LOG AI_GATEWAY_API_KEY
 
 write_config "test -f b.txt" false
-run "auto_merge off leaves it for a human" 0 FAKE_HEAD="$head"
-if grep -q "pr merge" "$GH_LOG"; then fail=$((fail + 1)); echo "FAIL merged with auto_merge off"
-else pass=$((pass + 1)); echo "ok   no merge with auto_merge off"; fi
+# Held with the label, or the next wave picks the card up from Review again.
+run "auto_merge off holds it for a human" 4 FAKE_HEAD="$head"
+if ! grep -q "pr merge" "$GH_LOG" && grep -q -- "--add-label factory:needs-human" "$GH_LOG" \
+   && grep -q "auto_merge is off" "$GH_LOG"; then pass=$((pass + 1)); echo "ok   auto_merge off: no merge, labelled, explained"
+else fail=$((fail + 1)); echo "FAIL auto_merge off not held cleanly"; cat "$GH_LOG"; fi
 
 # Merge policy: who may merge what. Every hold is exit 4 with needs-human.
 policy_config() { # policy_config <jq filter applied to a passing config>
@@ -189,6 +201,9 @@ run "default block label do-not-merge" 4 FAKE_HEAD="$head" FAKE_PR_LABELS='["do-
 # Into a non-default branch GitHub links no closing issue; the card comes from factory/3.
 run "card label read from the branch name" 4 FAKE_HEAD="$head" FAKE_LABELS='["do-not-merge"]'
 held "branch card do-not-merge"
+# A card that cannot be read may carry do-not-merge: hold, never assume no labels.
+run "unreadable card labels hold the merge" 4 FAKE_HEAD="$head" FAKE_ISSUE_FAIL=1
+held "unreadable card"
 policy_config '.merge_policy.require_labels = ["approved-by-owner"]'
 run "missing required label" 4 FAKE_HEAD="$head"
 run "required label present" 0 FAKE_HEAD="$head" FAKE_PR_LABELS='["approved-by-owner"]'
@@ -239,7 +254,9 @@ else fail=$((fail + 1)); echo "FAIL missing label not reported after a failed mi
 
 policy_config ".auto_merge = false | .migrations = {allowed: true, command: \"touch '$tmp/migrated'\"}"
 rm -f "$tmp/migrated"
-run "auto_merge off never migrates" 0 FAKE_HEAD="$head" FAKE_FILES="$mig_files"
+run "auto_merge off never migrates" 4 FAKE_HEAD="$head" FAKE_FILES="$mig_files"
+grep -q "after merging, apply migrations with: touch" "$GH_LOG" && { pass=$((pass + 1)); echo "ok   hold tells the human the migration command"; } \
+  || { fail=$((fail + 1)); echo "FAIL hold does not name the migration command"; cat "$GH_LOG"; }
 [ ! -f "$tmp/migrated" ] && { pass=$((pass + 1)); echo "ok   no migration without a merge"; } \
   || { fail=$((fail + 1)); echo "FAIL migrated without merging"; }
 

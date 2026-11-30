@@ -5,7 +5,8 @@
 #   worktree.sh path <issue>      print the worktree path for a card
 #   worktree.sh open <issue>      create (or reuse) branch factory/<issue> + worktree
 #   worktree.sh close <issue>     remove the worktree (branch kept)
-#   worktree.sh prune             remove worktrees whose branch is merged or gone
+#   worktree.sh prune             remove worktrees whose PR is merged or closed
+#                                 (hooks/cleanup_worktrees.py does it)
 #
 # Branch names are factory/<issue>-<slug> when created with a title via
 # FACTORY_TITLE, otherwise factory/<issue>. An existing remote branch for the
@@ -39,12 +40,20 @@ cmd_open() {
   local issue="$1" path branch
   path=$(wt_path "$issue")
   if [ -d "$path" ]; then
+    # A lane may have left it on a bare commit. Work goes on the card's branch,
+    # and cleanup never removes a detached worktree.
+    if ! git -C "$path" symbolic-ref --quiet HEAD >/dev/null; then
+      branch=$(existing_branch "$issue")
+      [ -z "$branch" ] || git -C "$path" checkout --quiet "$branch" >&2 \
+        || echo "worktree: could not put $path back on $branch" >&2
+    fi
     git -C "$path" pull --quiet --ff-only 2>/dev/null || true
     echo "$path"; return
   fi
   mkdir -p "$wt_root"
   git -C "$root" fetch --quiet origin "$base" || true
-  git -C "$root" fetch --quiet origin "refs/heads/factory/*:refs/remotes/origin/factory/*" 2>/dev/null || true
+  # --prune: a branch deleted by its merge must not be reused when the card is reopened.
+  git -C "$root" fetch --quiet --prune origin "refs/heads/factory/*:refs/remotes/origin/factory/*" 2>/dev/null || true
   branch=$(existing_branch "$issue")
   if [ -n "$branch" ]; then
     if git -C "$root" show-ref --quiet "refs/heads/$branch"; then
@@ -71,22 +80,9 @@ cmd_close() {
 }
 
 cmd_prune() {
-  # Only remove a worktree once its PR is merged or closed. A branch with no
-  # PR yet may be a Build lane mid-flight, so it is always left alone.
-  local path branch state repo
-  repo=$(jq -r .repo "$config")
-  for path in "$wt_root"/issue-*; do
-    [ -d "$path" ] || continue
-    branch=$(git -C "$path" rev-parse --abbrev-ref HEAD 2>/dev/null || echo "")
-    [ -n "$branch" ] && [ "$branch" != "HEAD" ] || continue
-    state=$(gh pr view "$branch" --repo "$repo" --json state --jq .state 2>/dev/null || echo NONE)
-    if [ "$state" = "MERGED" ] || [ "$state" = "CLOSED" ]; then
-      echo "pruning $path ($branch, PR $state)"
-      git -C "$root" worktree remove --force "$path" || true
-      [ -n "$branch" ] && git -C "$root" branch -D "$branch" >/dev/null 2>&1 || true
-    fi
-  done
-  git -C "$root" worktree prune
+  # One cleaner, one set of rules: the hook checks the PR really is this
+  # worktree's, keeps uncommitted work and logs each branch tip first.
+  echo '{}' | python3 "$(dirname "$0")/../hooks/cleanup_worktrees.py"
 }
 
 [ $# -ge 1 ] || die "usage: worktree.sh path|open|close <issue> | prune"

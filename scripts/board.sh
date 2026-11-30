@@ -22,6 +22,8 @@
 #   bounce <issue> [reason]     record one more bounce (adds factory:bounce-N label);
 #                               reason merge_conflict records nothing
 #   comment <issue> <file|->    post a comment from a file or stdin
+#   thread <issue-or-pr>        print its comments (and a PR's review bodies), but
+#                               only those by people who can write to the repo
 #   hold <issue> <file>         intake's hold: move to Backlog, post the file as a
 #                               comment, add factory:needs-info (claim removes it)
 #
@@ -311,6 +313,26 @@ cmd_comment() {
   fi
 }
 
+# On a public repo anyone can comment on a card or its PR, and a lane acts on
+# what it reads. So a lane reads comments here: ours, and those of people who
+# can write to the repo. Reviews carry no viewerDidAuthor; they go by role.
+TRUSTED='select(.viewerDidAuthor == true or (.authorAssociation | IN("OWNER", "MEMBER", "COLLABORATOR")))'
+
+cmd_thread() {
+  [ $# -eq 1 ] || die "usage: thread <issue-or-pr>"
+  local card notes left
+  card=$(ghq issue view "$1" --repo "$(repo)" --json url,comments)
+  notes=$(jq -c '[.comments[] | {who: .author.login, at: .createdAt, body, viewerDidAuthor, authorAssociation}]' <<<"$card")
+  case "$(jq -r .url <<<"$card")" in */pull/*)
+    card=$(ghq pr view "$1" --repo "$(repo)" --json reviews)
+    notes=$(jq -c --argjson n "$notes" '$n + [.reviews[] | select(.body != "")
+      | {who: "\(.author.login) (review)", at: .submittedAt, body, authorAssociation}] | sort_by(.at)' <<<"$card") ;;
+  esac
+  jq -r ".[] | $TRUSTED | \"--- \(.who) at \(.at)\n\(.body)\n\"" <<<"$notes"
+  left=$(jq "length - ([.[] | $TRUSTED] | length)" <<<"$notes")
+  [ "$left" -eq 0 ] || echo "board: left out $left comment(s) by people without write access to $(repo)" >&2
+}
+
 cmd_hold() {
   [ $# -eq 2 ] || die "usage: hold <issue> <file>"
   [ -s "$2" ] || die "hold: $2 is missing or empty"
@@ -364,7 +386,7 @@ cmd_doctor() {
 
 main() {
   need jq
-  [ $# -ge 1 ] || { sed -n '2,20p' "$0"; exit 2; }
+  [ $# -ge 1 ] || { sed -n '2,28p' "$0"; exit 2; }
   local cmd="$1"; shift
   case "$cmd" in
     doctor) cmd_doctor "$@" ;;
@@ -377,6 +399,7 @@ main() {
     bounces) need gh; cmd_bounces "$@" ;;
     bounce) need gh; cmd_bounce "$@" ;;
     comment) need gh; cmd_comment "$@" ;;
+    thread) need gh; cmd_thread "$@" ;;
     hold) need gh; cmd_hold "$@" ;;
     column) column_name "$@" ;;
     *) die "unknown command: $cmd" ;;

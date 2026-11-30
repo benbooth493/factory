@@ -234,7 +234,10 @@ On yes, write the cards to file as a JSON array and run
 `github`, adopts) each issue with labels `factory:collected`,
 `source:<source>`, `kind:<kind>`, adds it to the project and moves it to
 **Backlog**. Use `python3 $C render <card.json>` first if you want to
-preview one body. It refuses the whole batch if any `prs` or
+preview one body. A filed card with `"moved": false` is on the board but
+not in Backlog (the move failed): say so in the summary, with its number. A
+reopened card loses `factory:needs-human` and `factory:bounce-N` from its
+first life, so waves pick it up and count its bounces from zero. It refuses the whole batch if any `prs` or
 `architecture` card breaks the rules in step 2. Before filing, render each
 new card and check it with
 `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/check-writing.py card <body> --title "<title>"`;
