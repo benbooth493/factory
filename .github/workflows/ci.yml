@@ -22,7 +22,9 @@ jobs:
       - name: Tools
         run: |
           command -v jq || { sudo apt-get install -y jq || brew install jq; }
-          command -v shellcheck || brew install shellcheck
+          # a pinned shellcheck: the runners' own versions differ, and so do their warnings
+          curl -fsSL "https://github.com/koalaman/shellcheck/releases/download/v0.11.0/shellcheck-v0.11.0.$(uname -s | tr A-Z a-z).$(uname -m | sed s/arm64/aarch64/).tar.xz" | tar -xJ
+          echo "$PWD/shellcheck-v0.11.0" >> "$GITHUB_PATH"
           git config --global init.defaultBranch main
           git config --global user.name ci
           git config --global user.email ci@localhost
