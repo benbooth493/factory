@@ -207,7 +207,7 @@ def check_secrets(words: List[str], root: str, here: str) -> Optional[str]:
         if arg.startswith("-") and "=" not in arg:
             continue
         candidate = arg.split("=", 1)[-1] if arg.startswith("-") else arg
-        candidate = candidate.lstrip("<@")
+        candidate = candidate.lstrip("<@").rstrip("*?.")  # `cat .env*` reads .env
         if candidate and is_secret(candidate):
             return (f"{prog} on {candidate} blocked: it looks like a secrets file. "
                     "To see which variables exist (names only), run the factory scripts/env-names.sh")

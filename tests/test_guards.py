@@ -135,7 +135,8 @@ class BashGuardTest(unittest.TestCase):
     def test_secret_reads_blocked(self):
         for cmd in ("cat .env", "less config/.env.production", "source .env.local",
                     "cat ~/.ssh/id_ed25519", "head ~/.aws/credentials", "cp .env /tmp/x",
-                    "grep KEY .env", "cat < .env"):
+                    "grep KEY .env", "cat < .env", "cat .env*", "cat .env.*", "head config/.env?",
+                    "cat ~/.ssh/id_*"):
             self.assertBlocked(cmd)
 
     def test_env_names_helper_allowed(self):
@@ -145,7 +146,7 @@ class BashGuardTest(unittest.TestCase):
         self.assertBlocked("cat .sentryclirc")
 
     def test_safe_reads_allowed(self):
-        for cmd in ("cat .env.example", "cat README.md", "ls -la", "grep -r TODO src",
+        for cmd in ("cat .env.example", "cat .env.example*", "cat src/*", "cat README.md", "ls -la", "grep -r TODO src",
                     "echo $HOME", "python3 -m pytest"):
             self.assertAllowed(cmd)
 
