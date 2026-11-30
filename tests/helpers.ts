@@ -21,9 +21,9 @@ export function fixture(...parts: string[]): string {
 export type Run = { code: number | null; stdout: string; stderr: string };
 
 /** Run a script the way a lane does: `node scripts/<name> ...`. env adds to the current one; undefined removes. */
-export function run(name: string, args: string[], opts: { stdin?: string; env?: Record<string, string | undefined> } = {}): Run {
+export function run(name: string, args: string[], opts: { stdin?: string; env?: Record<string, string | undefined>; cwd?: string } = {}): Run {
   const r = spawnSync(process.execPath, [script(name), ...args], {
-    input: opts.stdin, encoding: "utf8", env: { ...process.env, ...opts.env },
+    input: opts.stdin, encoding: "utf8", env: { ...process.env, ...opts.env }, cwd: opts.cwd,
   });
   return { code: r.status, stdout: r.stdout, stderr: r.stderr };
 }

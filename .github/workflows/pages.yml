@@ -1,7 +1,7 @@
 name: pages
 
 # Builds the docs site (landing page + skill map) from the repo with
-# scripts/build-site.py and publishes it to https://benbooth493.github.io/factory/.
+# scripts/build-site.ts and publishes it to https://benbooth493.github.io/factory/.
 # Only repo files are read; no event input is interpolated into commands.
 
 on:
@@ -20,16 +20,16 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-24.04   # setup-python has no 3.9 for Ubuntu 26.04
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-node@v4
         with:
-          python-version: "3.9"
+          node-version: "22.18.0"
       - name: Test the renderer and site build
-        run: python -m unittest tests.test_visual tests.test_site -v
+        run: node --test tests/visual.test.ts tests/site.test.ts
       - name: Build _site
-        run: python scripts/build-site.py --out _site
+        run: node scripts/build-site.ts --out _site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

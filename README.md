@@ -31,7 +31,7 @@ https://benbooth493.github.io/factory/
 ```
 
 Needs `gh` (signed in with the `project` scope: `gh auth refresh -s project`),
-`jq`, `git`, bash 3.2+, Node 22.18+ and Python 3.9+.
+`jq`, `git`, bash 3.2+ and Node 22.18+.
 
 factory also **requires three skill packs**, which the lanes load as they
 work: Matt Pocock's skills, impeccable and humanizer.
@@ -319,11 +319,11 @@ skills/git-sync/       commit, merge-pull, push
 scripts/               board.sh, worktree.sh, merge-gate.sh, board-migrate.sh,
                        lint-cards.ts, route.ts, codex-lane.sh, collect.ts, jev.ts,
                        skills-ready.ts, check-writing.ts, git-sync.sh, shoot.mjs,
-                       serve-check.sh, visual.py, skill-map.py, build-site.py,
-                       readme-sync.py, env-names.sh, evidence.sh
+                       serve-check.sh, visual.ts, skill-map.ts, build-site.ts,
+                       readme-sync.ts, env-names.sh, evidence.sh
 hooks/                 guards, worktree cleanup, hooks.json
 docs/                  writing-standard.md, hosts.md
-site/                  docs site template (built by scripts/build-site.py → _site/)
+site/                  docs site template (built by scripts/build-site.ts → _site/)
 tests/                 offline tests: recorded API payloads, fake gh/codex, temp git repos
 ```
 
@@ -331,7 +331,6 @@ tests/                 offline tests: recorded API payloads, fake gh/codex, temp
 
 ```
 npm ci && npm test && npm run typecheck
-python3 -m unittest discover -s tests
 bash tests/test_board.sh
 bash tests/test_merge_gate.sh
 bash tests/test_board_migrate.sh
@@ -339,8 +338,8 @@ bash tests/test_worktree.sh
 bash tests/test_git_sync.sh
 bash tests/test_codex_lane.sh
 bash tests/test_shoot_refine.sh
-python3 scripts/readme-sync.py --check
-python3 scripts/build-site.py --out _site
+node scripts/readme-sync.ts --check
+node scripts/build-site.ts --out _site
 shellcheck scripts/*.sh tests/*.sh
 ```
 

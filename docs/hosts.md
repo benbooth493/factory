@@ -10,7 +10,7 @@ Codex, from a Claude session or from inside Codex itself.
 | Inside Codex | `$board run` | `codex exec` per lane, or inline | **untested** |
 
 Every host also needs `gh` (with the `project` scope), `jq`, `git`, bash
-3.2+, Node 22.18+ and Python 3.9+. Codex needs `npm i -g @openai/codex` and `codex login`.
+3.2+ and Node 22.18+. Codex needs `npm i -g @openai/codex` and `codex login`.
 
 ## Which host am I in?
 

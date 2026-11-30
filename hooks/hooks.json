@@ -38,7 +38,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/readme-sync.py\" --hook",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/readme-sync.ts\" --hook",
             "timeout": 20
           }
         ]

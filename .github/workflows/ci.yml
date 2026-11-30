@@ -12,20 +12,17 @@ jobs:
   test:
     strategy:
       matrix:
-        os: [ubuntu-24.04, macos-latest]   # setup-python has no 3.9 for Ubuntu 26.04
+        os: [ubuntu-24.04, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.9"
       - uses: actions/setup-node@v4
         with:
           node-version: "22.18.0"   # the oldest node the .ts scripts run on
       - name: Tools
         run: |
           command -v jq || { sudo apt-get install -y jq || brew install jq; }
-          python -m pip install --quiet shellcheck-py
+          command -v shellcheck || brew install shellcheck
           git config --global init.defaultBranch main
           git config --global user.name ci
           git config --global user.email ci@localhost
@@ -40,8 +37,6 @@ jobs:
         run: npm ci && npm run typecheck
       - name: TypeScript tests
         run: npm test
-      - name: Python tests
-        run: python -m unittest discover -s tests -v
       - name: board.sh
         run: bash tests/test_board.sh
       - name: merge gate
@@ -59,6 +54,6 @@ jobs:
       - name: evidence
         run: bash tests/test_evidence.sh
       - name: README skills table is current
-        run: python scripts/readme-sync.py --check
+        run: node scripts/readme-sync.ts --check
       - name: Docs site builds
-        run: python scripts/build-site.py --out _site
+        run: node scripts/build-site.ts --out _site

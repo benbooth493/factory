@@ -6,13 +6,13 @@ argument-hint: "[recap [--base REF] | plan [#issue|file] | <path>] [--source-bas
 
 # Visual — one page that shows the shape of the work
 
-You gather facts into a JSON **spec**; `visual.py render` turns the spec into
+You gather facts into a JSON **spec**; `visual.ts render` turns the spec into
 the page. The renderer is deterministic and escapes all text, so you never
 write HTML. The page is fully inline: no build step, no network, light and
 dark mode, readable on a phone. Click any diagram box for its details and
 source links.
 
-Tool: `V=${CLAUDE_PLUGIN_ROOT}/scripts/visual.py` (run with `python3`, from
+Tool: `V=${CLAUDE_PLUGIN_ROOT}/scripts/visual.ts` (run with `node`, from
 the repo root). The spec format is in the docstring at the top of that file;
 read it once before writing a spec.
 
@@ -30,7 +30,7 @@ Say the mode and its source in one line, then continue.
 
 ## Recap
 
-1. `python3 $V facts [--base REF] > <scratchpad>/spec.json`. This gives you the
+1. `node $V facts [--base REF] > <scratchpad>/spec.json`. This gives you the
    commits, files with `+/-`, a diagram of touched modules (import edges
    between them), risk hints from the paths, and `verify_commands` as tests
    with status `unknown`.
@@ -63,7 +63,7 @@ changes, with new pieces marked `"change": "planned"`.
 
 ## Map
 
-`python3 $V scan <path> > <scratchpad>/spec.json` lists code files as nodes
+`node $V scan <path> > <scratchpad>/spec.json` lists code files as nodes
 (Python, shell, JS/TS) with imports and script calls as edges, and falls back
 to one node per subdirectory past `--max-nodes` (default 60). Read the entry
 points and enrich it: a `summary`, 3–6 `highlights` (entry points, gotchas,
@@ -73,7 +73,7 @@ key functions. Set a node's `col` to reorder columns.
 ## Render
 
 ```
-python3 $V render <scratchpad>/spec.json [--out FILE] [--source-base URL]
+node $V render <scratchpad>/spec.json [--out FILE] [--source-base URL]
 ```
 
 It prints `{"out", "bytes"}`. Default output is
@@ -99,6 +99,6 @@ publish the page as an Artifact (it is fully inline); publish only on a yes.
 
 ## The skill map
 
-`python3 ${CLAUDE_PLUGIN_ROOT}/scripts/skill-map.py` renders factory's own
+`node ${CLAUDE_PLUGIN_ROOT}/scripts/skill-map.ts` renders factory's own
 map (skills, scripts, hooks and what uses what) from the files on disk, using
-the same renderer. `scripts/build-site.py` puts it on the docs site.
+the same renderer. `scripts/build-site.ts` puts it on the docs site.

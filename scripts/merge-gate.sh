@@ -159,86 +159,8 @@ for issue in $( { jq -r '.closingIssuesReferences[]?.number' <<<"$view"; echo "$
 done
 
 # Pure function of config + PR metadata; prints "hold\t<why>" and
-# "migration\t<path>" lines. Kept in a function: bash 3.2 mis-parses
-# heredocs inside $(...).
-policy() {
-  FACTORY_PR_VIEW="$view" FACTORY_PR_LABELS="$labels" python3 - "$config" <<'PY'
-import json, os, re, sys
-
-cfg = json.load(open(sys.argv[1]))
-view = json.loads(os.environ["FACTORY_PR_VIEW"])
-labels = {l.lower() for l in json.loads(os.environ["FACTORY_PR_LABELS"])}
-policy = cfg.get("merge_policy") or {}
-mig = cfg.get("migrations") or {}
-
-def glob(pattern):
-    # ** spans directories, * and ? stay inside one path segment.
-    out = re.sub(r"\\\*\\\*/|\\\*\\\*|\\\*|\\\?",
-                 lambda m: {"\\*\\*/": "(?:.*/)?", "\\*\\*": ".*", "\\*": "[^/]*", "\\?": "[^/]"}[m.group()],
-                 re.escape(pattern))
-    return re.compile(out + r"\Z")
-
-def hits(path, patterns):
-    return any(glob(p).match(path) for p in patterns)
-
-holds = []
-files = view.get("files") or []
-paths = [f.get("path") or "" for f in files]
-if (view.get("changedFiles") or 0) > len(files):
-    holds.append("GitHub listed %d of %d changed files; cannot check them all" % (len(files), view["changedFiles"]))
-
-# Which kinds may merge without a human.
-auto = policy.get("auto", True)
-if isinstance(auto, list):  # a list names the kinds that may auto-merge
-    auto = dict({k: True for k in auto}, default=False)
-kinds = sorted({l.split(":", 1)[1] for l in labels if l.startswith("kind:")} |
-               (labels & set(auto) if isinstance(auto, dict) else set()))
-if auto is False:
-    holds.append("merge_policy.auto is false: every merge needs a human")
-elif isinstance(auto, dict):
-    for kind in kinds or ["(no kind)"]:
-        if not auto.get(kind, auto.get("default", True)):
-            holds.append("kind %s is not allowed to auto-merge (merge_policy.auto)" % kind)
-
-for label in policy.get("require_labels") or []:
-    if label.lower() not in labels:
-        holds.append("missing required label %s" % label)
-block = policy.get("block_labels")
-for label in ["do-not-merge"] if block is None else block:
-    if label.lower() in labels:
-        holds.append("carries blocking label %s" % label)
-
-detect = mig.get("detect") or ["migrations/**", "**/migrations/**", "db/migrate/**",
-                               "supabase/migrations/**", "prisma/migrations/**", "alembic/versions/**"]
-migrations = [p for p in paths if hits(p, detect)]
-
-# Size, leaving out lockfiles and migrations (those are judged separately).
-exclude = policy.get("size_exclude") or ["**/package-lock.json", "**/yarn.lock", "**/pnpm-lock.yaml",
-                                         "**/Cargo.lock", "**/poetry.lock", "**/uv.lock", "**/go.sum",
-                                         "**/Gemfile.lock", "**/composer.lock", "**/pubspec.lock"]
-counted = [f for f in files if f.get("path") not in migrations and not hits(f.get("path") or "", exclude)]
-if files and all("additions" in f for f in files):
-    lines = sum(int(f.get("additions") or 0) + int(f.get("deletions") or 0) for f in counted)
-else:
-    lines = int(view.get("additions") or 0) + int(view.get("deletions") or 0)
-max_files = int(policy.get("max_files") or 0)  # 0 / unset = no cap
-max_lines = int(policy.get("max_lines") or 0)
-if max_files and len(counted) > max_files:
-    holds.append("%d files changed, over merge_policy.max_files %d" % (len(counted), max_files))
-if max_lines and lines > max_lines:
-    holds.append("%d lines changed, over merge_policy.max_lines %d" % (lines, max_lines))
-
-if migrations and mig.get("allowed") is not True:
-    holds.append("adds migrations (%s) and migrations.allowed is not true" % ", ".join(migrations))
-elif migrations and not (mig.get("command") or "").strip():
-    holds.append("adds migrations (%s) but migrations.command is not set" % ", ".join(migrations))
-
-for h in holds:
-    print("hold\t" + h)
-for m in migrations:
-    print("migration\t" + m)
-PY
-}
+# "migration\t<path>" lines.
+policy() { FACTORY_PR_VIEW="$view" FACTORY_PR_LABELS="$labels" node "$here/merge-policy.ts" "$config"; }
 set +e
 plan=$(policy)
 rc=$?
