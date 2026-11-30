@@ -6,14 +6,14 @@ and in every repo factory works on. If the repo documents its own commit or
 PR format (in `CONTRIBUTING.md`, `CLAUDE.md` or `AGENTS.md`), that format
 wins where the two disagree; everything else here still applies.
 
-`scripts/check-writing.py` checks the mechanical rules. Run it before you
+`scripts/check-writing.ts` checks the mechanical rules. Run it before you
 commit, open a PR, file a card or post a comment:
 
 ```
-python3 ${CLAUDE_PLUGIN_ROOT}/scripts/check-writing.py commit msg.txt
-python3 ${CLAUDE_PLUGIN_ROOT}/scripts/check-writing.py pr body.md --title "Fix the size check on upload"
-python3 ${CLAUDE_PLUGIN_ROOT}/scripts/check-writing.py card body.md --title "Upload spinner never stops over 10 MB"
-python3 ${CLAUDE_PLUGIN_ROOT}/scripts/check-writing.py comment note.md
+node ${CLAUDE_PLUGIN_ROOT}/scripts/check-writing.ts commit msg.txt
+node ${CLAUDE_PLUGIN_ROOT}/scripts/check-writing.ts pr body.md --title "Fix the size check on upload"
+node ${CLAUDE_PLUGIN_ROOT}/scripts/check-writing.ts card body.md --title "Upload spinner never stops over 10 MB"
+node ${CLAUDE_PLUGIN_ROOT}/scripts/check-writing.ts comment note.md
 ```
 
 It prints `file:line: problem` for each failure and exits 1. Fix the text,

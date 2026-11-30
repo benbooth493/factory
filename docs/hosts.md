@@ -10,11 +10,11 @@ Codex, from a Claude session or from inside Codex itself.
 | Inside Codex | `$board run` | `codex exec` per lane, or inline | **untested** |
 
 Every host also needs `gh` (with the `project` scope), `jq`, `git`, bash
-3.2+ and Python 3.9+. Codex needs `npm i -g @openai/codex` and `codex login`.
+3.2+, Node 22.18+ and Python 3.9+. Codex needs `npm i -g @openai/codex` and `codex login`.
 
 ## Which host am I in?
 
-`python3 scripts/route.py host` prints `claude` or `codex`:
+`node scripts/route.ts host` prints `claude` or `codex`:
 
 1. `FACTORY_HOST=claude|codex` wins (tests, or a host it misreads).
 2. `CODEX_THREAD_ID` or `CODEX_SESSION_ID` set → `codex`. Codex sets these in
@@ -100,7 +100,7 @@ codex
 > $board run
 ```
 
-Inside Codex, `route.py` reports host `codex`, so plain `$board run` uses the
+Inside Codex, `route.ts` reports host `codex`, so plain `$board run` uses the
 Codex ladder (`--low`, `--high` and `--codex=<model>` still apply). The board
 skill can run each lane with `codex-lane.sh` as above, which gives every
 lane a fresh context; a Codex session that cannot start a nested `codex exec`

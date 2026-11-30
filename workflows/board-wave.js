@@ -16,7 +16,7 @@ export const meta = {
 //     number, title,
 //     lane: 'build' | 'qa' | 'review',   // the lane the card enters at (already claimed for it)
 //     grade: 'easy' | 'medium' | 'hard',
-//     models: { build, qa, review },     // from route.py model; 'inherit' or missing = session model
+//     models: { build, qa, review },     // from route.ts model; 'inherit' or missing = session model
 //   }],
 // }
 // The orchestrator claims each card for its entry lane before launching. A lane

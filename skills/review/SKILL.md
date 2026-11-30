@@ -15,7 +15,7 @@ Scripts: `B=${CLAUDE_PLUGIN_ROOT}/scripts/board.sh`,
 
 ## Skills
 
-Check with `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/skills-ready.py --lane review`
+Check with `node ${CLAUDE_PLUGIN_ROOT}/scripts/skills-ready.ts --lane review`
 (exit 10 → comment which skill is missing, release, `RESULT: review #<n> blocked reason="missing skill"`).
 Review through `mattpocock-skills:code-review` (standards and correctness)
 and read the design through `mattpocock-skills:codebase-design`. If
@@ -122,8 +122,8 @@ below `max_bounces` → `$B bounce <n>`, `$B move <n> build`; at the limit →
 `$B move <n> blocked` with a summary. `$B release <n>`.
 
 Before posting any review comment, save it to a file and run
-`python3 ${CLAUDE_PLUGIN_ROOT}/scripts/check-writing.py comment <file>`. If
-you edit the PR title or body, use `check-writing.py pr <file> --title "<title>"`.
+`node ${CLAUDE_PLUGIN_ROOT}/scripts/check-writing.ts comment <file>`. If
+you edit the PR title or body, use `check-writing.ts pr <file> --title "<title>"`.
 
 ## Final line
 

@@ -8,6 +8,7 @@ import io
 import json
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -625,6 +626,16 @@ class FilingTest(unittest.TestCase):
         self.assertEqual(code, collect.EXIT_USAGE)
         self.assertIn(PRS_CAND["fingerprint"], out["invalid"])
         self.assertEqual(log, "")
+
+
+class WritingStandardTest(unittest.TestCase):
+    def test_rendered_card_passes_the_writing_check(self):
+        body = collect.render({"source": "sentry", "kind": "bug", "fingerprint": "sentry:1",
+                               "title": "Checkout crashes on empty cart", "what": "The page crashes.",
+                               "count": 12, "users": 3, "acceptance": ["Empty cart renders"]})
+        checker = os.path.join(os.path.dirname(HERE), "scripts", "check-writing.ts")
+        r = subprocess.run(["node", checker, "card", "-"], input=body, capture_output=True, text=True)
+        self.assertEqual((r.returncode, r.stdout), (0, ""), r.stderr)
 
 
 class SourceCliTest(GHBase):

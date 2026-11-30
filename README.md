@@ -31,7 +31,7 @@ https://benbooth493.github.io/factory/
 ```
 
 Needs `gh` (signed in with the `project` scope: `gh auth refresh -s project`),
-`jq`, `git`, bash 3.2+ and Python 3.9+.
+`jq`, `git`, bash 3.2+, Node 22.18+ and Python 3.9+.
 
 factory also **requires three skill packs**, which the lanes load as they
 work: Matt Pocock's skills, impeccable and humanizer.
@@ -44,7 +44,7 @@ work: Matt Pocock's skills, impeccable and humanizer.
 /plugin install humanizer@humanizer
 ```
 
-`python3 scripts/skills-ready.py --all` checks them and prints the install
+`node scripts/skills-ready.ts --all` checks them and prints the install
 commands for anything missing; `onboard`, `doctor` and every `run` run it too.
 `ponytail` is optional (an inline "simplest solution first" check stands in).
 
@@ -186,7 +186,7 @@ reverting. It ends in a draft PR with a Before | After table (light and dark,
 Commits, PR titles and bodies, cards and lane comments all follow
 [`docs/writing-standard.md`](docs/writing-standard.md): imperative subjects
 of 72 characters or fewer, bodies that say why, plain words, required PR and
-card sections. `python3 scripts/check-writing.py commit|pr|card|comment <file>`
+card sections. `node scripts/check-writing.ts commit|pr|card|comment <file>`
 checks the mechanical rules; the lanes run it before they push or post.
 PR and card prose gets a `humanizer` pass first.
 
@@ -201,7 +201,7 @@ judgement is enough:
 | Point | Question | When live, it… |
 |---|---|---|
 | `collect_triage` | Is this Sentry/PostHog signal actionable, noise or expected? How severe? | drops near-certain noise (P ≥ 0.9) before a Claude verifier is spent on it |
-| `card_lint` | Does the card have checkable criteria? How hard is it? | grades the card ahead of intake (`scripts/route.py` picks the model) |
+| `card_lint` | Does the card have checkable criteria? How hard is it? | grades the card ahead of intake (`scripts/route.ts` picks the model) |
 | `risk_veto` | Does the PR touch auth, payments, secrets, migrations, user-data deletion or cloud permissions? | holds the merge for a human (`factory:needs-human`). **It can only block, never approve** |
 | `bounce_reason` | Missing test, logic bug, misread criteria, scope creep or environment? | labels the bounce so Build starts in the right place |
 
@@ -317,8 +317,8 @@ skills/ui-refine-loop/ standalone UI refine loop (impeccable, humanizer)
 skills/visual/         one-page HTML recap, plan or codebase map
 skills/git-sync/       commit, merge-pull, push
 scripts/               board.sh, worktree.sh, merge-gate.sh, board-migrate.sh,
-                       lint-cards.py, route.py, codex-lane.sh, collect.py, jev.py,
-                       skills-ready.py, check-writing.py, git-sync.sh, shoot.mjs,
+                       lint-cards.ts, route.ts, codex-lane.sh, collect.py, jev.py,
+                       skills-ready.ts, check-writing.ts, git-sync.sh, shoot.mjs,
                        serve-check.sh, visual.py, skill-map.py, build-site.py,
                        readme-sync.py, env-names.sh, evidence.sh
 hooks/                 guards, worktree cleanup, hooks.json
@@ -330,6 +330,7 @@ tests/                 offline tests: recorded API payloads, fake gh/codex, temp
 ## Develop
 
 ```
+npm ci && npm test && npm run typecheck
 python3 -m unittest discover -s tests
 bash tests/test_board.sh
 bash tests/test_merge_gate.sh

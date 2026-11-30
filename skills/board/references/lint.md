@@ -8,9 +8,9 @@ one at a time. Nothing is rewritten without your yes.
 ## 1. Find the problems (deterministic)
 
 ```
-python3 ${CLAUDE_PLUGIN_ROOT}/scripts/lint-cards.py --json            # Ready
-python3 ${CLAUDE_PLUGIN_ROOT}/scripts/lint-cards.py --json --backlog  # Ready + Backlog
-python3 ${CLAUDE_PLUGIN_ROOT}/scripts/lint-cards.py --json --issue 12 # one card
+node ${CLAUDE_PLUGIN_ROOT}/scripts/lint-cards.ts --json            # Ready
+node ${CLAUDE_PLUGIN_ROOT}/scripts/lint-cards.ts --json --backlog  # Ready + Backlog
+node ${CLAUDE_PLUGIN_ROOT}/scripts/lint-cards.ts --json --issue 12 # one card
 ```
 
 Exit 0: every card is clear. Say so in one line and stop. Exit 1: some cards
@@ -52,7 +52,7 @@ For each flagged card, in order:
    question at a time until the criteria are concrete. Use
    `mattpocock-skills:diagnosing-bugs` instead for a `no-repro` bug, to work
    out the steps with the user. If the skill isn't installed
-   (`python3 ${CLAUDE_PLUGIN_ROOT}/scripts/skills-ready.py --skill mattpocock-skills:grilling`
+   (`node ${CLAUDE_PLUGIN_ROOT}/scripts/skills-ready.ts --skill mattpocock-skills:grilling`
    exits 10), ask the questions yourself, one per message.
 5. Offer: **[a]pprove** the rewrite · **[e]dit** it · **[s]plit** the card ·
    **[b]acklog** it (move back with a comment saying what's missing) ·
@@ -64,7 +64,7 @@ For each flagged card, in order:
 7. On split: create the new cards with `gh issue create` (each with its own
    criteria), add them to the board in Backlog, and link them from the
    original with a comment. The original keeps one ask.
-8. Re-run `lint-cards.py --issue <n>` to confirm the card is now clear. If it
+8. Re-run `lint-cards.ts --issue <n>` to confirm the card is now clear. If it
    isn't, say what's still flagged and go back to step 3.
 
 The user sets the pace. "Skip" and "stop" are always fine; every change so

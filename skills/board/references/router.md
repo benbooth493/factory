@@ -3,10 +3,10 @@
 Before a wave dispatches a Ready card, one **intake** agent reads it and
 decides whether a lane can build it as written, and how hard it is: **easy**,
 **medium** or **hard**. The grade and the run flags pick the lane model.
-`scripts/route.py` is the only place a grade becomes a model; nothing else
+`scripts/route.ts` is the only place a grade becomes a model; nothing else
 keeps a grade → model table.
 
-`R="python3 ${CLAUDE_PLUGIN_ROOT}/scripts/route.py"`
+`R="node ${CLAUDE_PLUGIN_ROOT}/scripts/route.ts"`
 
 ## 1. Read the run flags
 
