@@ -896,6 +896,12 @@ def file_card(cfg: dict, card: dict) -> dict:
     elif card.get("status") == "regressed" and card.get("existing"):
         n = str(card["existing"])
         gh("issue", "reopen", n, "--repo", repo)
+        # State from the card's first life: a wave skips factory:needs-human, and
+        # an old bounce count sends the first failure straight to Blocked.
+        old = json.loads(gh("issue", "view", n, "--repo", repo, "--json", "labels")).get("labels") or []
+        stale = [lb["name"] for lb in old if lb["name"] == "factory:needs-human" or lb["name"].startswith("factory:bounce-")]
+        if stale:
+            gh("issue", "edit", n, "--repo", repo, *[a for lb in stale for a in ("--remove-label", lb)])
         gh("issue", "comment", n, "--repo", repo, "--body-file", "-",
            input_text=f"🔁 **Regressed**: seen again after this was closed.\n\n{render(card)}")
         url = json.loads(gh("issue", "view", n, "--repo", repo, "--json", "url"))["url"]
@@ -908,10 +914,11 @@ def file_card(cfg: dict, card: dict) -> dict:
         number = int(url.rstrip("/").rsplit("/", 1)[-1])
     gh("project", "item-add", str(cfg["project_number"]), "--owner", cfg["owner"], "--url", url)
     board = os.path.join(os.path.dirname(os.path.abspath(__file__)), "board.sh")
-    subprocess.run(["bash", board, "move", str(number), "backlog"], check=False,
-                   stdout=subprocess.DEVNULL)
+    moved = subprocess.run(["bash", board, "move", str(number), "backlog"], check=False,
+                           stdout=subprocess.DEVNULL).returncode == 0
     status = "adopted" if card.get("adopt") else card.get("status", "new")
-    return {"number": number, "url": url, "status": status}
+    # moved false: the issue is filed and on the board, but not in Backlog.
+    return {"number": number, "url": url, "status": status, "moved": moved}
 
 
 # --- CLI --------------------------------------------------------------------
