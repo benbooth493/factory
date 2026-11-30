@@ -18,6 +18,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 from typing import List, Optional
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -108,6 +109,11 @@ def _dangerous_target(target: str, root: str) -> Optional[str]:
         return f"refusing to delete {target}"
     if target == root:
         return "refusing to delete the project root"
+    # Lanes keep notes and screenshots in the temp folders and tidy up after.
+    # Not when the project itself lives there: its neighbours are then projects too.
+    for tmp in {os.path.realpath(tempfile.gettempdir()), os.path.realpath("/tmp")}:
+        if target != tmp and is_within(target, tmp) and not is_within(root, tmp):
+            return None
     if not is_within(target, root):
         return f"refusing to delete {target}: it is outside the project ({root})"
     return None

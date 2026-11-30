@@ -72,6 +72,21 @@ class BashGuardTest(unittest.TestCase):
         self.assertAllowed("rm -f *.log")
         self.assertAllowed("rm -rf *", here=os.path.join(self.root, "build"))
 
+    def test_rm_in_temp_folders_allowed(self):
+        tmp = os.path.realpath(tempfile.gettempdir())
+        project = os.path.join(os.path.expanduser("~"), "code", "app")  # a project outside the temp folders
+
+        def verdict(command):
+            return guard_bash.evaluate(command, project, project)
+
+        for cmd in ("rm -f /tmp/note.md", "rm -rf /tmp/claude-501/scratchpad/shots", f"rm -rf {tmp}/factory-shots",
+                    "find /tmp/shots -name '*.png' -delete"):
+            self.assertIsNone(verdict(cmd), f"expected allow: {cmd}")
+        for cmd in ("rm -rf /tmp", "rm -rf /tmp/*", f"rm -rf {tmp}", "rm -rf /tmp/../etc", "rm -rf /var/log"):
+            self.assertIsNotNone(verdict(cmd), f"expected block: {cmd}")
+        # this test's project lives in the temp folder: its neighbours stay off limits
+        self.assertBlocked("rm -rf ../other")
+
     def test_find_delete(self):
         self.assertAllowed("find build -name '*.o' -delete")
         self.assertBlocked("find / -name '*.log' -delete")
