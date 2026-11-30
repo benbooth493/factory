@@ -6,7 +6,7 @@
 #   worktree.sh open <issue>      create (or reuse) branch factory/<issue> + worktree
 #   worktree.sh close <issue>     remove the worktree (branch kept)
 #   worktree.sh prune             remove worktrees whose PR is merged or closed
-#                                 (hooks/cleanup_worktrees.py does it)
+#                                 (hooks/cleanup-worktrees.ts does it)
 #
 # Branch names are factory/<issue>-<slug> when created with a title via
 # FACTORY_TITLE, otherwise factory/<issue>. An existing remote branch for the
@@ -82,7 +82,7 @@ cmd_close() {
 cmd_prune() {
   # One cleaner, one set of rules: the hook checks the PR really is this
   # worktree's, keeps uncommitted work and logs each branch tip first.
-  echo '{}' | python3 "$(dirname "$0")/../hooks/cleanup_worktrees.py"
+  echo '{}' | node "$(dirname "$0")/../hooks/cleanup-worktrees.ts"
 }
 
 [ $# -ge 1 ] || die "usage: worktree.sh path|open|close <issue> | prune"
