@@ -69,7 +69,8 @@ case "$1 ${2:-}" in
   "api rate_limit") echo 4000 ;;
   "issue view")
     # FAKE_ISSUE (a JSON object) answers full views; otherwise labels come
-    # from FAKE_LABELS (JSON array), default none
+    # from FAKE_LABELS (JSON array), default none. FAKE_ISSUE_FAIL fails the read.
+    [ -z "${FAKE_ISSUE_FAIL:-}" ] || { echo "fake gh: dial tcp: i/o timeout" >&2; exit 1; }
     if [ -n "${FAKE_ISSUE:-}" ]; then echo "$FAKE_ISSUE"; else echo "${FAKE_LABELS:-[]}"; fi ;;
   "issue edit"|"issue comment"|"label create") : ;;
   "pr comment")

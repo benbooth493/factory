@@ -260,7 +260,8 @@ Everything else is optional and documented by example in
 `migrations`, `routing` and `codex`, `ui`, `collect`, `jev`, `lint`,
 `calibration`, `protected_branches`, column names, parallelism and bounce
 limits. Set `auto_merge: false` to have the gate stop at "all green" and
-leave the merge button to you.
+leave the merge button to you: the PR is held for a human like any other
+hold (below).
 
 ## Safety
 

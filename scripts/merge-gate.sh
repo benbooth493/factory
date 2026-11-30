@@ -22,11 +22,11 @@
 # migrations.allowed is true. Then migrations.command runs AFTER GitHub
 # confirms the merge, from the updated base, never before.
 #
-# Exit codes: 0 merged (or left for a human when auto_merge is false),
+# Exit codes: 0 merged,
 #             1 a gate failed, 2 bad usage or config,
 #             3 the PR conflicts with the base and needs manual resolution,
 #             4 held for a human (label factory:needs-human): merge policy,
-#               migrations, or the risk veto,
+#               migrations, the risk veto, or auto_merge is false,
 #             5 merged, but the migration command failed (PR comment posted).
 
 # shellcheck disable=SC2016  # backticks in PR comment text are Markdown, not expansions
@@ -140,7 +140,9 @@ fi
 labels=$(jq -c '[.labels[]?.name]' <<<"$view")
 card=$(jq -r '.headRefName | capture("^factory/(?<n>[0-9]+)(-|$)").n // empty' <<<"$view")
 for issue in $( { jq -r '.closingIssuesReferences[]?.number' <<<"$view"; echo "$card"; } | sort -u); do
-  more=$(gh issue view "$issue" --repo "$repo" --json labels --jq '[.labels[].name]' 2>/dev/null || echo '[]')
+  # An unread card must not pass for one with no labels: it may carry do-not-merge.
+  more=$(gh issue view "$issue" --repo "$repo" --json labels --jq '[.labels[].name]') \
+    || hold "could not read the labels of #$issue, so the merge policy cannot be checked"
   labels=$(jq -cn --argjson a "$labels" --argjson b "$more" '$a + $b | unique')
 done
 
@@ -255,11 +257,13 @@ if [ "$(jq -r '.jev.enabled // false' "$config")" = "true" ]; then
   [ "$rc" -ne 4 ] || hold "all gates green, but Jev's risk veto flags the change as sensitive"
 fi
 
+# Held like any other hold: without the label the next wave would pick the
+# card up from Review and review it again, every wave.
 if [ "$auto" = "false" ]; then
-  gh pr ready "$pr" --repo "$repo" >/dev/null 2>&1 || true
-  echo "merge-gate: all gates green for #$pr at $head; auto_merge is off, leaving it for a human"
-  [ -z "$migrations" ] || echo "merge-gate: after merging, apply migrations with: $mig_cmd"
-  exit 0
+  reason="all gates green; auto_merge is off, so a human merges"
+  [ -z "$migrations" ] || reason="$reason
+after merging, apply migrations with: $mig_cmd"
+  hold "$reason"
 fi
 
 gh pr ready "$pr" --repo "$repo" >/dev/null 2>&1 || true
