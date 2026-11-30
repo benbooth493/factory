@@ -287,7 +287,7 @@ Jev's `risk_veto` live, a green but sensitive change is held the same way.
 | Blocks | Why |
 |---|---|
 | `git worktree add` outside `.claude/worktrees/` | keeps parallel lanes out of each other's way |
-| `rm`, `find -delete`, `git clean` aimed at the project root or anything outside it | an agent's typo shouldn't cost you your home directory |
+| `rm`, `find -delete`, `git clean` aimed at the project root or anything outside it, `rm -rf *` in the root, and a delete through a variable the guard can't resolve (`rm -rf $DIR/`) | an agent's typo shouldn't cost you your home directory |
 | `git push --force` / `+refspec`, pushes to `main`, `master`, your base branch or `protected_branches`, remote branch deletion | only the gate touches main; `--force-with-lease` is fine on feature branches |
 | reading `.env*`, SSH keys, cloud credentials, `*.pem` (shell or Read tool) | secrets stay out of the transcript (`scripts/env-names.sh` lists variable names only) |
 | writing a live-looking API key into a file | read it from the environment instead |

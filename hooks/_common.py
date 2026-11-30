@@ -95,7 +95,8 @@ def program(words: List[str]) -> str:
 
 
 def resolve(path: str, base: str) -> str:
-    path = os.path.expanduser(path)
+    # Variables first: `rm -rf $HOME` must resolve to the home directory.
+    path = os.path.expanduser(os.path.expandvars(path))
     if not os.path.isabs(path):
         path = os.path.join(base, path)
     return os.path.realpath(path)

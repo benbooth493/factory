@@ -100,6 +100,9 @@ def check_worktree(words: List[str], root: str, here: str) -> Optional[str]:
 
 def _dangerous_target(target: str, root: str) -> Optional[str]:
     home = os.path.realpath(os.path.expanduser("~"))
+    if "$" in target or "`" in target:
+        # An unset or computed variable: `rm -rf $DIR/` is `rm -rf /` when DIR is empty.
+        return f"refusing to delete {target}: the guard cannot tell where it points; spell the path out"
     if target in ("/", home):
         return f"refusing to delete {target}"
     if target == root:
@@ -113,6 +116,8 @@ def check_delete(words: List[str], root: str, here: str) -> Optional[str]:
     prog = program(words)
     if prog in ("rm", "rmdir", "unlink", "shred"):
         for arg in positional(words[1:]):
+            if os.path.basename(arg) in ("*", ".*"):  # `rm -rf *` empties the directory it names
+                arg = os.path.dirname(arg) or "."
             reason = _dangerous_target(resolve(arg, here), root)
             if reason:
                 return reason

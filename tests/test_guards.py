@@ -54,6 +54,24 @@ class BashGuardTest(unittest.TestCase):
                     "sudo rm -rf /etc", "echo hi && rm -rf ~/code", "rm -- -weird ../x"):
             self.assertBlocked(cmd)
 
+    def test_rm_through_a_variable(self):
+        os.environ["FACTORY_TEST_INSIDE"] = os.path.join(self.root, "build")
+        self.addCleanup(os.environ.pop, "FACTORY_TEST_INSIDE")
+        os.environ.pop("FACTORY_TEST_UNSET", None)
+        for cmd in ("rm -rf $HOME", 'rm -rf "$HOME/"', "rm -rf ${HOME}/code", 'rm -rf "$HOME"/*',
+                    "rm -rf $FACTORY_TEST_UNSET/", "rm -rf ${FACTORY_TEST_UNSET:-/}", "rm -rf $(pwd)/..",
+                    "rm -rf `pwd`", "find $HOME -name x -delete"):
+            self.assertBlocked(cmd)
+        self.assertAllowed("rm -rf $FACTORY_TEST_INSIDE")
+        self.assertAllowed("rm -rf ${FACTORY_TEST_INSIDE}/cache")
+
+    def test_rm_star(self):
+        for cmd in ("rm -rf *", "rm -rf ./*", "rm -rf .*", "cd src && rm -rf ../*"):
+            self.assertBlocked(cmd)
+        self.assertAllowed("rm -rf build/*")
+        self.assertAllowed("rm -f *.log")
+        self.assertAllowed("rm -rf *", here=os.path.join(self.root, "build"))
+
     def test_find_delete(self):
         self.assertAllowed("find build -name '*.o' -delete")
         self.assertBlocked("find / -name '*.log' -delete")
