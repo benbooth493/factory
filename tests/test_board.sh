@@ -171,6 +171,7 @@ check "merge-conflict bounce adds no label" "0" "$(grep -c -- '--add-label' "$GH
 check "doctor ready" "ready" "$("$board" doctor | tail -n1)"
 # the .ts scripts need node 22.18+: an older one is named, and doctor is not ready
 mkdir "$tmp/oldnode"
+# shellcheck disable=SC2016  # $1 belongs to the fake node script
 printf '#!/bin/sh\n[ "$1" != --version ] || { echo v20.11.0; exit 0; }\nexit 1\n' > "$tmp/oldnode/node" && chmod +x "$tmp/oldnode/node"
 out=$(PATH="$tmp/oldnode:$PATH" "$board" doctor || true)
 check "doctor refuses an old node" "✗ node 22.18 or newer is needed (found: v20.11.0)|not ready" \
