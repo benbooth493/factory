@@ -216,7 +216,7 @@ test("secrets: the env-names helper and collect are allowed", (t) => {
   const p = project(t);
   p.allowed("bash scripts/env-names.sh");
   p.allowed("/plugins/factory/scripts/env-names.sh .env");
-  p.allowed("python3 scripts/collect.py fetch sentry --since 14d");
+  p.allowed("node scripts/collect.ts fetch sentry --since 14d");
   p.blocked("cat .sentryclirc");
 });
 

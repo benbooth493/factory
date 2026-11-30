@@ -209,8 +209,8 @@ Every point starts in **shadow**: Jev's answer is logged next to what Claude
 decided at the same moment, and nothing acts on it.
 
 ```
-python3 scripts/jev.py check     # connectivity, model, cost of one call
-python3 scripts/jev.py report    # agreement and spend per decision point
+node scripts/jev.ts check     # connectivity, model, cost of one call
+node scripts/jev.ts report    # agreement and spend per decision point
 ```
 
 `report` says "ready for live" once a point has 30+ comparisons, at least
@@ -317,7 +317,7 @@ skills/ui-refine-loop/ standalone UI refine loop (impeccable, humanizer)
 skills/visual/         one-page HTML recap, plan or codebase map
 skills/git-sync/       commit, merge-pull, push
 scripts/               board.sh, worktree.sh, merge-gate.sh, board-migrate.sh,
-                       lint-cards.ts, route.ts, codex-lane.sh, collect.py, jev.py,
+                       lint-cards.ts, route.ts, codex-lane.sh, collect.ts, jev.ts,
                        skills-ready.ts, check-writing.ts, git-sync.sh, shoot.mjs,
                        serve-check.sh, visual.py, skill-map.py, build-site.py,
                        readme-sync.py, env-names.sh, evidence.sh

@@ -10,7 +10,7 @@ You find problems, prove they are real, and file each one **once**. You never
 fix anything and never move cards past Backlog: a human grooms them to Ready,
 then `/factory:board run` builds them.
 
-Tool: `C=${CLAUDE_PLUGIN_ROOT}/scripts/collect.py` (run with `python3`, from
+Tool: `C=${CLAUDE_PLUGIN_ROOT}/scripts/collect.ts` (run with `node`, from
 the repo root). It reads tokens from the environment or the repo's `.env`
 by itself. **Never read `.env` yourself**; the guard hooks block it, and
 you don't need it. `${CLAUDE_PLUGIN_ROOT}/scripts/env-names.sh` lists which
@@ -22,7 +22,7 @@ variable names exist if you need to check.
 
 - Sources: any of `sentry`, `posthog`, `github`, `prs`, `architecture`, in
   any order. Anything else is an error: say which words were not
-  understood and stop. None given → `python3 $C sources` and use its
+  understood and stop. None given → `node $C sources` and use its
   `default` list (Sentry and PostHog when configured; `github`, `prs` and
   `architecture` only when `collect.<source>.enabled` is `true`).
 - `--since`: `14d`, `12h`, `2w` or a date like `2026-09-01`. Default
@@ -34,7 +34,7 @@ variable names exist if you need to check.
 
 ## 1. Fetch
 
-For each source: `python3 $C fetch <source> --since <since> > <scratchpad>/<source>.json`.
+For each source: `node $C fetch <source> --since <since> > <scratchpad>/<source>.json`.
 Read the `status`:
 
 - `ok` → continue. If `partial_errors` is non-empty, report those signals
@@ -143,7 +143,7 @@ refuses findings without a `path:line`, and keeps only the first
 ## 3. Dedupe
 
 Put all candidates in one file as `{"candidates": [...]}` and run
-`python3 $C dedupe <file>`. Each comes back with a `status`:
+`node $C dedupe <file>`. Each comes back with a `status`:
 
 - `new` → verify it.
 - `duplicate` (open card #N exists) → don't file. If the new numbers are much
@@ -160,7 +160,7 @@ Put all candidates in one file as `{"candidates": [...]}` and run
 
 For each `new` or `regressed` **sentry** or **posthog** candidate, write its
 JSON to a file and run
-`python3 ${CLAUDE_PLUGIN_ROOT}/scripts/jev.py decide collect_triage <file> --id <fingerprint>`.
+`node ${CLAUDE_PLUGIN_ROOT}/scripts/jev.ts decide collect_triage <file> --id <fingerprint>`.
 It returns one line of JSON:
 
 - `available: false` → ignore Jev for this candidate; verify as normal.
@@ -171,8 +171,8 @@ It returns one line of JSON:
 
 Verify candidates in descending `severity` order when Jev gave one. After a
 verifier returns, record Claude's answer for every candidate Jev also judged:
-`jev.py record collect_triage <fingerprint> noise` if the verdict was
-`noise`, otherwise `keep`. This is what `jev.py report` compares against.
+`jev.ts record collect_triage <fingerprint> noise` if the verdict was
+`noise`, otherwise `keep`. This is what `jev.ts report` compares against.
 
 ## 4. Verify — one fresh verifier per candidate
 
@@ -230,10 +230,10 @@ numbers, or files), verdict, action (`file`, `adopt`, `reopen`, `skip`).
 Then, unless `--yes` was given, ask once: file these N cards?
 
 On yes, write the cards to file as a JSON array and run
-`python3 $C file <file>`. It creates (or, for regressions, reopens; for
+`node $C file <file>`. It creates (or, for regressions, reopens; for
 `github`, adopts) each issue with labels `factory:collected`,
 `source:<source>`, `kind:<kind>`, adds it to the project and moves it to
-**Backlog**. Use `python3 $C render <card.json>` first if you want to
+**Backlog**. Use `node $C render <card.json>` first if you want to
 preview one body. A filed card with `"moved": false` is on the board but
 not in Backlog (the move failed): say so in the summary, with its number. A
 reopened card loses `factory:needs-human` and `factory:bounce-N` from its

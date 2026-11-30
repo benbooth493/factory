@@ -58,7 +58,7 @@ bounce a card on their own.
 7. **Record your risk call** (only when `jev.enabled` in config): does this
    change touch authentication, authorisation, payments, secrets handling,
    database schema or migrations, deletion of user data, or cloud
-   permissions/networking? `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/jev.py record risk_veto pr-<pr> hold`
+   permissions/networking? `node ${CLAUDE_PLUGIN_ROOT}/scripts/jev.ts record risk_veto pr-<pr> hold`
    if yes, `... ok` if no. Answer honestly whatever your approve/reject
    decision; this is what Jev's risk veto is measured against.
 

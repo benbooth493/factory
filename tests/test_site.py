@@ -80,7 +80,7 @@ class SkillMapTest(unittest.TestCase):
         for d in os.listdir(os.path.join(ROOT, "skills")):
             if os.path.isfile(os.path.join(ROOT, "skills", d, "SKILL.md")):
                 self.assertIn("skill:" + d, ids)
-        for f in ("board.sh", "worktree.sh", "merge-gate.sh", "collect.py", "jev.py", "env-names.sh", "visual.py"):
+        for f in ("board.sh", "worktree.sh", "merge-gate.sh", "collect.ts", "jev.ts", "env-names.sh", "visual.py"):
             self.assertIn("script:scripts/" + f, ids)
         self.assertNotIn("script:scripts/build-site.py", ids)
 
