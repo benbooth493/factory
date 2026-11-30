@@ -9,7 +9,7 @@ decision points, each of which is `off`, `shadow` or `live` in config:
                   live: drop near-certain noise before a Claude verifier runs.
   card_lint       Ready card: checkable acceptance criteria? how hard?
                   live: its difficulty grades the card ahead of intake
-                  (scripts/route.py maps the grade to a model).
+                  (scripts/route.ts maps the grade to a model).
   risk_veto       PR about to merge: does it touch sensitive areas?
                   live: hold the merge for a human. It can only ever block.
   bounce_reason   QA/Review failure: what kind of failure is it?

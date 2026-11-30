@@ -23,7 +23,7 @@ without saying so.
   the repo root (or absolute, or `~/…`), each an existing, canonical
   `SKILL.md` (no symlinks, no wrappers). Empty or missing means calibration is off.
 - `skill` (default `calibrate`): the installed skill to delegate to. Check it with
-  `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/skills-ready.py --skill <skill>`.
+  `node ${CLAUDE_PLUGIN_ROOT}/scripts/skills-ready.ts --skill <skill>`.
 
 The plugin's own files under `${CLAUDE_PLUGIN_ROOT}` change on every plugin
 update, so edits there are lost. Point `allow` at skills you own.
@@ -38,7 +38,7 @@ At the end of `run`, after the final report, only when **all** of these hold:
 2. Nothing is still in flight: no card carries `factory:wip`.
 3. `calibration.allow` has at least one entry, and every entry exists.
    Drop entries that don't, and skip if none are left.
-4. `skills-ready.py --skill <skill>` exits 0.
+4. `skills-ready.ts --skill <skill>` exits 0.
 
 If any fails, skip. Don't mention it unless the user asks.
 

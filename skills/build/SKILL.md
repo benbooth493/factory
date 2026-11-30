@@ -15,7 +15,7 @@ Scripts: `B=${CLAUDE_PLUGIN_ROOT}/scripts/board.sh`,
 ## Skills
 
 Required packs (factory halts without them; see `/factory:board doctor`):
-check with `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/skills-ready.py --lane build --kind <kind>`
+check with `node ${CLAUDE_PLUGIN_ROOT}/scripts/skills-ready.ts --lane build --kind <kind>`
 where kind comes from the card's `bug` / `feature` / `refactor` label (default
 `feature`). Exit 10 means a skill is missing: comment which one on the
 issue, `$B release <n>`, and finish with `RESULT: build #<n> blocked reason="missing skill"`.
@@ -82,7 +82,7 @@ skill (one that waits for the user) inside a lane.
 9. **Commit and push.** One or a few commits, one per logical change, with
    messages written to `${CLAUDE_PLUGIN_ROOT}/docs/writing-standard.md`. Save
    each message to a file in your scratchpad, run
-   `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/check-writing.py commit <file>`, fix
+   `node ${CLAUDE_PLUGIN_ROOT}/scripts/check-writing.ts commit <file>`, fix
    what it reports, then `git commit -F <file>`.
    `git push -u origin HEAD` (use `--force-with-lease` only on your own
    `factory/*` branch, only after a rebase).
@@ -92,7 +92,7 @@ skill (one that waits for the user) inside a lane.
    `## What changed`, `## Acceptance criteria` mapping each criterion to the
    file(s) and test(s) that cover it, `## Risk` when it applies). Run the
    body through the `humanizer` skill, then
-   `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/check-writing.py pr <body-file> --title "<title>"`
+   `node ${CLAUDE_PLUGIN_ROOT}/scripts/check-writing.ts pr <body-file> --title "<title>"`
    and fix what it reports before `gh pr create --body-file <body-file>`. On a bounce, push to the same branch and comment on the PR
    with what changed per feedback point.
 11. **Hand off.** Comment on the issue:

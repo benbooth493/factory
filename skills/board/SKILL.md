@@ -17,10 +17,10 @@ Paths (already resolved for this install):
 - Worktrees: `${CLAUDE_PLUGIN_ROOT}/scripts/worktree.sh`
 - Merge gate: `${CLAUDE_PLUGIN_ROOT}/scripts/merge-gate.sh`
 - Jev decisions (optional): `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/jev.py`
-- Model router: `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/route.py` (how to use it: `${CLAUDE_PLUGIN_ROOT}/skills/board/references/router.md`)
+- Model router: `node ${CLAUDE_PLUGIN_ROOT}/scripts/route.ts` (how to use it: `${CLAUDE_PLUGIN_ROOT}/skills/board/references/router.md`)
 - Codex lanes: `${CLAUDE_PLUGIN_ROOT}/scripts/codex-lane.sh` (hosts: `${CLAUDE_PLUGIN_ROOT}/docs/hosts.md`)
-- Required skills check: `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/skills-ready.py`
-- Card lint: `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/lint-cards.py`
+- Required skills check: `node ${CLAUDE_PLUGIN_ROOT}/scripts/skills-ready.ts`
+- Card lint: `node ${CLAUDE_PLUGIN_ROOT}/scripts/lint-cards.ts`
 - Board columns: `${CLAUDE_PLUGIN_ROOT}/scripts/board-migrate.sh`
 - Writing standard: `${CLAUDE_PLUGIN_ROOT}/docs/writing-standard.md`
 - Lane instructions: `${CLAUDE_PLUGIN_ROOT}/skills/{build,qa,review}/SKILL.md`
@@ -68,7 +68,7 @@ Goal: a working `.claude/factory.json` and a board with the right columns.
 4. **Columns.** Run `${CLAUDE_PLUGIN_ROOT}/scripts/board-migrate.sh --dry-run`,
    show the plan (missing columns to add, legacy columns such as Building or
    Todo to map), and on yes run it for real. It never deletes a column.
-5. **Required skills.** Run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/skills-ready.py --all`.
+5. **Required skills.** Run `node ${CLAUDE_PLUGIN_ROOT}/scripts/skills-ready.ts --all`.
    factory requires Matt Pocock's skills, impeccable and humanizer. On exit
    10, show the install commands it printed and ask the user to run them
    (plugin installs need the user); re-check afterwards. Never install
@@ -114,7 +114,7 @@ Goal: a working `.claude/factory.json` and a board with the right columns.
 
 ### `doctor`
 
-Run `board.sh doctor` and `skills-ready.py --all` and explain any ✗ line or
+Run `board.sh doctor` and `skills-ready.ts --all` and explain any ✗ line or
 missing skill with the fix.
 
 ### `status`
@@ -129,10 +129,10 @@ and this month's spend. Read-only: change nothing.
 ### `lint [--backlog]`
 
 Follow `${CLAUDE_PLUGIN_ROOT}/skills/board/references/lint.md`. The flags
-come from `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/lint-cards.py --json`;
+come from `node ${CLAUDE_PLUGIN_ROOT}/scripts/lint-cards.ts --json`;
 tightening is interactive and needs the user's approval for every edit.
 Card bodies follow the card format in the writing standard and must pass
-`check-writing.py card`.
+`check-writing.ts card`.
 
 ### `migrate [--dry-run]`
 
@@ -153,12 +153,12 @@ run picks them up from there. Do not delete branches or worktrees.
 
 ### `run [--once] [--low|--high] [--codex[=<model>]]`
 
-0. **Run flags.** `route.py args <your run arguments>` gives `host`, `tier`
+0. **Run flags.** `route.ts args <your run arguments>` gives `host`, `tier`
    and `pin`. Keep them for the whole run and repeat them in any resume
    hint. Inside a Codex session the host is `codex` with no flag
    (`docs/hosts.md`).
 1. **Preflight.** `board.sh doctor` must print `ready`, and
-   `skills-ready.py --all` must exit 0; otherwise stop and show what's
+   `skills-ready.ts --all` must exit 0; otherwise stop and show what's
    missing (for skills, the install commands it printed). Run
    `worktree.sh prune`.
 2. **Recover.** Any card with `factory:wip` at start-up is a leftover from
@@ -178,7 +178,7 @@ run picks them up from there. Do not delete branches or worktrees.
    that are still in the column they started in
    (`board.sh next review,qa,build,ready 3 12,15`): a card that did not
    advance keeps no other card out.
-4. **Lint and intake Ready cards before building.** `lint-cards.py --json --issue <n>`
+4. **Lint and intake Ready cards before building.** `lint-cards.ts --json --issue <n>`
    decides whether the card has checkable criteria; any flag sends it to
    Backlog with the flagged lines as the comment (`/factory:board lint` is
    where the user tightens it). Vague cards produce confident wrong code.
@@ -192,20 +192,20 @@ run picks them up from there. Do not delete branches or worktrees.
 
    **Run intake on each card that passed lint**, as `references/router.md`
    says: one read-only subagent per card, all launched in a single message,
-   on the model `route.py router --tier <tier> --host <host> [--pin <pin>]`
+   on the model `route.ts router --tier <tier> --host <host> [--pin <pin>]`
    prints, using the prompt in router.md. Then
-   `route.py verdict <reply file> --comment <note file>`. On `needs-info` or
+   `route.ts verdict <reply file> --comment <note file>`. On `needs-info` or
    `reject`, `board.sh hold <n> <note file>` sends the card to Backlog with
    the comment and the `factory:needs-info` label, and it leaves the wave.
    A failed or unreadable intake counts as accept. Skip intake when
-   `route.py router` prints `none`.
+   `route.ts router` prints `none`.
 
    **Grade the card** (easy/medium/hard): its own `Difficulty:` line or
    `difficulty:*` label, else Jev's live card_lint answer
-   (`route.py card <card.json> --jev <lint.json>`), else intake's grade.
+   (`route.ts card <card.json> --jev <lint.json>`), else intake's grade.
 5. **Dispatch.** For each card, `board.sh claim <n>` (skip the card if the
    claim fails). Get each lane's model with
-   `route.py model --lane <lane> --grade <grade> --tier <tier> --host <host> [--pin <pin>]`
+   `route.ts model --lane <lane> --grade <grade> --tier <tier> --host <host> [--pin <pin>]`
    for every lane the card can still reach (an entering-at-Ready card needs
    build, qa and review). Cards entering past Ready use the `Grade:` from
    their Build hand-off comment, else `medium`.

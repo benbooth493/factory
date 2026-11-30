@@ -14,7 +14,7 @@ Scripts: `B=${CLAUDE_PLUGIN_ROOT}/scripts/board.sh`,
 
 ## Skills
 
-Check with `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/skills-ready.py --lane qa`
+Check with `node ${CLAUDE_PLUGIN_ROOT}/scripts/skills-ready.ts --lane qa`
 (exit 10 → comment which skill is missing, release, `RESULT: qa #<n> blocked reason="missing skill"`).
 Use `mattpocock-skills:tdd` to judge whether tests really assert the
 criteria and to describe any missing test precisely enough for Build to
@@ -67,7 +67,7 @@ Gaps: <none | list>
 ```
 
 Write the comment to a file and check it with
-`python3 ${CLAUDE_PLUGIN_ROOT}/scripts/check-writing.py comment <file>`
+`node ${CLAUDE_PLUGIN_ROOT}/scripts/check-writing.ts comment <file>`
 before posting (`gh pr comment --body-file <file>`).
 
 ## Hand off

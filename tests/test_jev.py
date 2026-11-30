@@ -120,7 +120,7 @@ class InterpretTest(Base):
                   "difficulty": {"type": "score", "score": 1.8}})
         out = jev.decide(cfg(), "card_lint", "## Acceptance criteria\n- [ ] x", "12")
         self.assertEqual((out["label"], out["difficulty"]), ("pass", "hard"))
-        self.assertNotIn("model", out, "route.py owns grade -> model")
+        self.assertNotIn("model", out, "route.ts owns grade -> model")
 
     def test_tiers(self):
         self.assertEqual(jev.tier(0.2, 2), "easy")

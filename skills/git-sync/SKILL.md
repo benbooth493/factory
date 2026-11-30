@@ -9,7 +9,7 @@ Get the user's work committed, caught up and pushed, without losing or
 leaking anything. Stop and tell the user whenever a step says stop.
 
 Tool: `S=${CLAUDE_PLUGIN_ROOT}/scripts/git-sync.sh` (run from the repo).
-Checker: `CW=${CLAUDE_PLUGIN_ROOT}/scripts/check-writing.py`.
+Checker: `CW=${CLAUDE_PLUGIN_ROOT}/scripts/check-writing.ts`.
 
 Never: force push (`--force`, `--force-with-lease`, `+refspec`), rebase
 published history (unless the user asks), skip hooks (`--no-verify`),
@@ -55,7 +55,7 @@ Run `$S status --fetch`. It prints JSON: `branch`, `upstream`, `ahead`,
      (subject: imperative, 72 chars max, no period; blank line; body says
      why). The repo's own documented format wins if it has one. Keep any
      attribution trailer the session asks for.
-   - save it to a file in your scratchpad and run `python3 $CW commit <file>`.
+   - save it to a file in your scratchpad and run `node $CW commit <file>`.
      Fix what it reports.
    - `git commit -F <file>`. A failing hook is a stop: report it, never retry
      with `--no-verify`.
@@ -87,7 +87,7 @@ a new branch, and refuses (exit 5) on a protected branch or any force.
 If there is no PR for the branch and the user wants one, offer to open it
 (`gh pr create --draft`) with a title and body written to the writing
 standard, run through the `humanizer` skill, then checked with
-`python3 $CW pr <body> --title "<title>"`.
+`node $CW pr <body> --title "<title>"`.
 
 ## 5. Report
 
