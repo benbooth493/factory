@@ -350,7 +350,7 @@ cmd_hold() {
 cmd_doctor() {
   local ok=1 scopes fields col key
   need gh; need jq; need git
-  [ -f "$(config_path)" ] || die "no config at $(config_path) — run /factory:factory onboard"
+  [ -f "$(config_path)" ] || die "no config at $(config_path) — run /factory:board onboard"
   jq empty "$(config_path)" || die "config is not valid JSON"
   if ! gh auth status >/dev/null 2>&1; then
     echo "✗ gh is not signed in (gh auth login)"; exit 1

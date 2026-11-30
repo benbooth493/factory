@@ -72,6 +72,21 @@ class BashGuardTest(unittest.TestCase):
         self.assertAllowed("rm -f *.log")
         self.assertAllowed("rm -rf *", here=os.path.join(self.root, "build"))
 
+    def test_rm_in_temp_folders_allowed(self):
+        tmp = os.path.realpath(tempfile.gettempdir())
+        project = os.path.join(os.path.expanduser("~"), "code", "app")  # a project outside the temp folders
+
+        def verdict(command):
+            return guard_bash.evaluate(command, project, project)
+
+        for cmd in ("rm -f /tmp/note.md", "rm -rf /tmp/claude-501/scratchpad/shots", f"rm -rf {tmp}/factory-shots",
+                    "find /tmp/shots -name '*.png' -delete"):
+            self.assertIsNone(verdict(cmd), f"expected allow: {cmd}")
+        for cmd in ("rm -rf /tmp", "rm -rf /tmp/*", f"rm -rf {tmp}", "rm -rf /tmp/../etc", "rm -rf /var/log"):
+            self.assertIsNotNone(verdict(cmd), f"expected block: {cmd}")
+        # this test's project lives in the temp folder: its neighbours stay off limits
+        self.assertBlocked("rm -rf ../other")
+
     def test_find_delete(self):
         self.assertAllowed("find build -name '*.o' -delete")
         self.assertBlocked("find / -name '*.log' -delete")
@@ -135,7 +150,8 @@ class BashGuardTest(unittest.TestCase):
     def test_secret_reads_blocked(self):
         for cmd in ("cat .env", "less config/.env.production", "source .env.local",
                     "cat ~/.ssh/id_ed25519", "head ~/.aws/credentials", "cp .env /tmp/x",
-                    "grep KEY .env", "cat < .env"):
+                    "grep KEY .env", "cat < .env", "cat .env*", "cat .env.*", "head config/.env?",
+                    "cat ~/.ssh/id_*"):
             self.assertBlocked(cmd)
 
     def test_env_names_helper_allowed(self):
@@ -145,7 +161,7 @@ class BashGuardTest(unittest.TestCase):
         self.assertBlocked("cat .sentryclirc")
 
     def test_safe_reads_allowed(self):
-        for cmd in ("cat .env.example", "cat README.md", "ls -la", "grep -r TODO src",
+        for cmd in ("cat .env.example", "cat .env.example*", "cat src/*", "cat README.md", "ls -la", "grep -r TODO src",
                     "echo $HOME", "python3 -m pytest"):
             self.assertAllowed(cmd)
 
