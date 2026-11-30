@@ -574,13 +574,43 @@ class FilingTest(unittest.TestCase):
                 "verdict": "real", "acceptance": ["Export downloads a CSV in Safari 17"]}
         code, out, log = self.file([card])
         self.assertEqual(code, 0)
-        self.assertEqual(out["filed"][0], {"number": 12, "url": card["url"], "status": "adopted"})
+        self.assertEqual(out["filed"][0], {"number": 12, "url": card["url"], "status": "adopted", "moved": True})
         self.assertNotIn("gh issue create", log)
         self.assertIn("gh issue edit 12 --repo acme/app --add-label factory:collected", log)
         self.assertIn("--add-label source:github", log)
         self.assertIn("gh project item-add 5 --owner acme --url https://github.com/acme/app/issues/12", log)
         self.assertIn("Adopted by factory collect", log)
         self.assertIn("project item-edit", log, "moved to Backlog")
+
+    def test_failed_move_to_backlog_is_reported(self):
+        card = {"source": "github", "kind": "bug", "fingerprint": "github:12", "title": "Export",
+                "number": 12, "url": "https://github.com/acme/app/issues/12", "adopt": True, "verdict": "real"}
+        os.environ["FAKE_MOVE_FAIL"] = "1"
+        self.addCleanup(os.environ.pop, "FAKE_MOVE_FAIL")
+        code, out, log = self.file([card])
+        self.assertEqual(code, 0, "the issue is filed either way")
+        self.assertFalse(out["filed"][0]["moved"])
+
+    def test_reopened_card_drops_its_first_life_state(self):
+        card = {"source": "sentry", "kind": "bug", "fingerprint": "sentry:102", "title": "Checkout 500",
+                "status": "regressed", "existing": 12, "verdict": "real"}
+        os.environ["FAKE_LABELS"] = json.dumps(["factory:collected", "kind:bug", "bounce:logic_bug",
+                                                "factory:needs-human", "factory:bounce-1", "factory:bounce-2"])
+        self.addCleanup(os.environ.pop, "FAKE_LABELS")
+        code, out, log = self.file([card])
+        self.assertEqual((code, out["filed"][0]["status"]), (0, "regressed"))
+        self.assertIn("gh issue reopen 12", log)
+        self.assertIn("gh issue edit 12 --repo acme/app --remove-label factory:needs-human "
+                      "--remove-label factory:bounce-1 --remove-label factory:bounce-2", log)
+        self.assertNotIn("--remove-label factory:collected", log)
+        self.assertNotIn("--remove-label kind:bug", log)
+
+    def test_reopened_card_with_no_stale_labels_is_not_edited(self):
+        card = {"source": "sentry", "kind": "bug", "fingerprint": "sentry:102", "title": "Checkout 500",
+                "status": "regressed", "existing": 12, "verdict": "real"}
+        code, out, log = self.file([card])
+        self.assertEqual(code, 0)
+        self.assertNotIn("--remove-label", log)
 
     def test_refactor_card_is_created(self):
         code, out, log = self.file([dict(ARCH_CAND, verdict="real")])

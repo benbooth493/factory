@@ -70,7 +70,8 @@ bounce a card on their own.
    `--approve`: GitHub forbids approving your own PRs and the gate is the
    real approval.)
 2. Run the gate: `$G <pr> <sha>`. Give it a long timeout or run it in the
-   background: when GitHub reports conflicts that git merges cleanly, the
+   background: it waits up to 15 minutes for checks that are still running,
+   and when GitHub reports conflicts that git merges cleanly, the
    gate pushes the base merge to the PR branch, waits up to 15 minutes for
    the checks on the new head, and runs itself on that head. The exit code
    is then the new head's; use that head as `<sha>` from here on.
@@ -107,7 +108,7 @@ bounce a card on their own.
      `RESULT: review #<n> build bounces=<k>`. Skip the bounce rule and the
      Jev bounce reason.
    - Other non-zero: the gate's message says why. If the head moved, checks are
-     pending (also on a new head the gate pushed) or the gate could not push
+     still running after the gate's wait (also on a new head the gate pushed) or the gate could not push
      its base merge, leave the card in Review, comment, release (the next
      wave retries). If verify failed, treat it as a request for changes below.
 
