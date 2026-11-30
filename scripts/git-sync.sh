@@ -52,25 +52,7 @@ is_protected() { protected_list | grep -qxF -- "$1"; }
 
 # Changed paths that are secrets by name, or that contain a live-looking key.
 # Reuses the guard hooks' own rules so git-sync and the guards agree.
-SECRET_PY='
-import os, sys
-sys.path.insert(0, sys.argv[1])
-from guard_bash import is_secret
-from guard_files import find_key
-for path in filter(None, sys.stdin.read().split("\0")):
-    if is_secret(path):
-        print(path + "\0" + "secret file", end="\0")
-        continue
-    try:
-        if os.path.isfile(path) and os.path.getsize(path) < 1000000:
-            with open(path, encoding="utf-8", errors="ignore") as fh:
-                found = find_key(fh.read())
-            if found:
-                print(path + "\0" + found, end="\0")
-    except OSError:
-        pass
-'
-secret_paths() { python3 -c "$SECRET_PY" "$plugin_root/hooks"; }
+secret_paths() { node "$plugin_root/scripts/secret-paths.ts"; }
 
 cmd_status() {
   local fetch=0 b up ahead=0 behind=0 detached=false prot=false fetch_error=""

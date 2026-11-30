@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/guard_bash.py\"",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/guard-bash.ts\"",
             "timeout": 10
           }
         ]
@@ -16,7 +16,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/guard_files.py\"",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/guard-files.ts\"",
             "timeout": 10
           }
         ]
@@ -28,7 +28,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/cleanup_worktrees.py\"",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/cleanup-worktrees.ts\"",
             "timeout": 60
           }
         ]
@@ -49,7 +49,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/cleanup_worktrees.py\"",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/cleanup-worktrees.ts\"",
             "timeout": 60
           }
         ]
