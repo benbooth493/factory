@@ -333,6 +333,7 @@ python3 -m unittest discover -s tests
 bash tests/test_board.sh
 bash tests/test_merge_gate.sh
 bash tests/test_board_migrate.sh
+bash tests/test_worktree.sh
 bash tests/test_git_sync.sh
 bash tests/test_codex_lane.sh
 bash tests/test_shoot_refine.sh

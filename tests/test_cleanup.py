@@ -36,15 +36,19 @@ class CleanupTest(unittest.TestCase):
         os.makedirs(os.path.join(self.root, ".claude"))
         with open(os.path.join(self.root, ".claude", "factory.json"), "w") as fh:
             json.dump({"repo": "acme/app"}, fh)
-        # fake gh: PR state per branch from a JSON file
+        # fake gh: PR state per branch from a JSON file, then the PR's commits:
+        # the branch's own tip, or the shas listed after the state ("MERGED <sha>...")
         self.states = os.path.join(self.tmp, "states.json")
         self.gh = os.path.join(self.tmp, "gh")
         with open(self.gh, "w") as fh:
             fh.write("#!/bin/sh\n"
                      f"echo \"$*\" >> '{self.tmp}/gh.log'\n"
+                     "branch=$3\n"
                      f"state=$(python3 -c \"import json,sys; print(json.load(open('{self.states}')).get(sys.argv[1], ''))\" \"$3\")\n"
                      "[ -n \"$state\" ] || { echo 'no pull requests found' >&2; exit 1; }\n"
-                     "echo \"$state\"\n")
+                     "set -- $state\n"
+                     "echo \"$1\"\n"
+                     f"if [ $# -gt 1 ]; then shift; printf '%s\\n' \"$@\"; else git -C '{self.root}' rev-parse \"$branch\"; fi\n")
         os.chmod(self.gh, os.stat(self.gh).st_mode | stat.S_IEXEC)
         self.set_states({})
 
@@ -96,6 +100,28 @@ class CleanupTest(unittest.TestCase):
         self.assertFalse(os.path.exists(path))
         self.assertIn("factory/2", self.branches())
         self.assertIn("CLOSED\tfactory/2", self.log())
+
+    def test_old_pr_under_a_reused_branch_name_left_alone(self):
+        # A reopened card gets its old branch name back, and gh finds the old,
+        # merged PR by that name. The new worktree is not that PR's work.
+        fresh, working = self.worktree(12, commit=False), self.worktree(13)
+        old_head = "0" * 40
+        self.set_states({"factory/12": f"MERGED {old_head}", "factory/13": f"CLOSED {old_head}"})
+        r = self.run_hook({"hook_event_name": "PostToolUse", "tool_name": "Bash",
+                           "tool_input": {"command": "gh pr merge 9 --squash"}})
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertTrue(os.path.exists(fresh))
+        self.assertTrue(os.path.exists(working))
+        self.assertIn("factory/12", self.branches())
+        self.assertEqual(r.stdout, "")
+
+    def test_merged_pr_that_holds_an_older_commit_of_the_worktree_removed(self):
+        # The gate pushed a base merge on top: the PR has the worktree's commit and more.
+        path = self.worktree(14)
+        tip = git(path, "rev-parse", "HEAD")
+        self.set_states({"factory/14": f"MERGED {tip} {'1' * 40}"})
+        self.run_hook({"hook_event_name": "SessionStart"})
+        self.assertFalse(os.path.exists(path))
 
     def test_open_and_no_pr_left_alone(self):
         open_wt, none_wt = self.worktree(3), self.worktree(4)

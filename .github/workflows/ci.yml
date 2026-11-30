@@ -41,6 +41,8 @@ jobs:
         run: bash tests/test_merge_gate.sh
       - name: board migrate
         run: bash tests/test_board_migrate.sh
+      - name: worktrees
+        run: bash tests/test_worktree.sh
       - name: git-sync
         run: bash tests/test_git_sync.sh
       - name: codex lane
