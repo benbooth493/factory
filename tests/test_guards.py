@@ -116,6 +116,21 @@ class BashGuardTest(unittest.TestCase):
         self.assertBlocked("git push origin HEAD:staging")
         self.assertAllowed("git push origin factory/12")
 
+    # merges
+    def test_merge_outside_the_gate_blocked_in_a_factory_repo(self):
+        merges = ("gh pr merge 5 --squash --admin", "gh pr merge", "cd x && gh -R acme/app pr merge 5",
+                  "gh api -X PUT repos/acme/app/pulls/5/merge")
+        for cmd in merges:  # no factory.json: not a repo factory works
+            self.assertAllowed(cmd)
+        os.makedirs(os.path.join(self.root, ".claude"))
+        with open(os.path.join(self.root, ".claude", "factory.json"), "w") as fh:
+            json.dump({"repo": "acme/app"}, fh)
+        for cmd in merges:
+            self.assertBlocked(cmd)
+        for cmd in ("bash scripts/merge-gate.sh 5 abc123", "gh pr view 5 --json state", "gh pr list --search merge",
+                    "gh api repos/acme/app/pulls/5", "gh pr comment 5 --body 'ready to merge'"):
+            self.assertAllowed(cmd)
+
     # secrets
     def test_secret_reads_blocked(self):
         for cmd in ("cat .env", "less config/.env.production", "source .env.local",
