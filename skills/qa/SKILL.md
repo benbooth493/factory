@@ -86,9 +86,9 @@ the first line of your report comment (`Reason: logic_bug`).
 When `jev.enabled` in config, also save that report comment **without the
 `Reason:` line** to a file (Jev must judge the findings, not read your
 answer), and run
-`python3 ${CLAUDE_PLUGIN_ROOT}/scripts/jev.py decide bounce_reason <file> --id <n>-b<k>`
+`node ${CLAUDE_PLUGIN_ROOT}/scripts/jev.ts decide bounce_reason <file> --id <n>-b<k>`
 (k = the new bounce number), then
-`jev.py record bounce_reason <n>-b<k> <your reason>`. If the result has
+`jev.ts record bounce_reason <n>-b<k> <your reason>`. If the result has
 `act: true`, add the label `bounce:<jev label>` to the issue; otherwise
 add `bounce:<your reason>`. The Build lane reads that label first.
 

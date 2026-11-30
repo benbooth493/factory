@@ -16,7 +16,7 @@ Paths (already resolved for this install):
 - Board CLI: `${CLAUDE_PLUGIN_ROOT}/scripts/board.sh`
 - Worktrees: `${CLAUDE_PLUGIN_ROOT}/scripts/worktree.sh`
 - Merge gate: `${CLAUDE_PLUGIN_ROOT}/scripts/merge-gate.sh`
-- Jev decisions (optional): `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/jev.py`
+- Jev decisions (optional): `node ${CLAUDE_PLUGIN_ROOT}/scripts/jev.ts`
 - Model router: `node ${CLAUDE_PLUGIN_ROOT}/scripts/route.ts` (how to use it: `${CLAUDE_PLUGIN_ROOT}/skills/board/references/router.md`)
 - Codex lanes: `${CLAUDE_PLUGIN_ROOT}/scripts/codex-lane.sh` (hosts: `${CLAUDE_PLUGIN_ROOT}/docs/hosts.md`)
 - Required skills check: `node ${CLAUDE_PLUGIN_ROOT}/scripts/skills-ready.ts`
@@ -90,7 +90,7 @@ Goal: a working `.claude/factory.json` and a board with the right columns.
    `POSTHOG_PERSONAL_API_KEY` (scope `query:read`). If one is missing, tell
    the user where to create it and to add it to `.env` themselves. Write a
    `collect` block (shape in `${CLAUDE_PLUGIN_ROOT}/examples/factory.json`),
-   then test each with `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/collect.py check <source>`
+   then test each with `node ${CLAUDE_PLUGIN_ROOT}/scripts/collect.ts check <source>`
    and show the result. A failed check leaves the source enabled but
    reported as unavailable; it is not fatal to onboarding. Also offer the
    opt-in sources: `github` (adopt open issues not on the board), `prs`
@@ -106,8 +106,8 @@ Goal: a working `.claude/factory.json` and a board with the right columns.
    `AI_GATEWAY_API_KEY`, offer Jev (TypeSafe, via Vercel AI Gateway) for fast
    triage decisions. On yes, add a `jev` block with `enabled: true` and every
    point in `shadow` (shape in the example config), and run
-   `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/jev.py check`. Never start a point
-   in `live`; the user switches it after `jev.py report` says it's ready.
+   `node ${CLAUDE_PLUGIN_ROOT}/scripts/jev.ts check`. Never start a point
+   in `live`; the user switches it after `jev.ts report` says it's ready.
 11. Write `.claude/factory.json`, add `.claude/worktrees/` and
    `.claude/factory/` to `.gitignore`, then run `board.sh doctor` and show
    the result.
@@ -123,7 +123,7 @@ Run `board.sh status`, then list in-flight cards (`board.sh items` filtered
 to `factory:wip`), anything in Blocked with its last comment's first line,
 PRs labelled `factory:needs-human`, and Backlog cards labelled
 `factory:needs-info`. If `jev.enabled`, add a one-line
-summary per decision point from `jev.py report` (mode, agreement, advice)
+summary per decision point from `jev.ts report` (mode, agreement, advice)
 and this month's spend. Read-only: change nothing.
 
 ### `lint [--backlog]`
@@ -183,8 +183,8 @@ run picks them up from there. Do not delete branches or worktrees.
    Backlog with the flagged lines as the comment (`/factory:board lint` is
    where the user tightens it). Vague cards produce confident wrong code.
 
-   With `jev.enabled`, also run `jev.py decide card_lint <title+body file> --id <n>`:
-   - Always record your own lint result: `jev.py record card_lint <n> pass|fail`.
+   With `jev.enabled`, also run `jev.ts decide card_lint <title+body file> --id <n>`:
+   - Always record your own lint result: `jev.ts record card_lint <n> pass|fail`.
    - In **live** mode (`act: true`), Jev's `label` decides pass/fail (you may
      still fail a card Jev passed if it plainly has no criteria — never the
      reverse), and its `difficulty` grades the card (below).

@@ -152,7 +152,7 @@ grep -q "pr merge" "$GH_LOG" && { pass=$((pass + 1)); echo "ok   shadow merged a
 jev_config live
 run "jev unavailable fails open" 0 FAKE_HEAD="$head" AI_GATEWAY_API_KEY= FACTORY_JEV_FAKE_RESPONSE=
 
-[ "$(grep -c '"kind": "jev"' "$tmp/jev.jsonl")" -eq 3 ] && { pass=$((pass + 1)); echo "ok   three decisions logged"; } \
+[ "$(grep -c '"kind": *"jev"' "$tmp/jev.jsonl")" -eq 3 ] && { pass=$((pass + 1)); echo "ok   three decisions logged"; } \
   || { fail=$((fail + 1)); echo "FAIL jev log"; cat "$tmp/jev.jsonl"; }
 unset FACTORY_JEV_LOG AI_GATEWAY_API_KEY
 

@@ -887,7 +887,7 @@ def _resolve_py(fdir: str, mod: str, level: int, roots: list, known: set):
 
 def import_graph(top: str, files: list, rel_to: str) -> list:
     """(from, to) pairs between files, relative to rel_to. Python imports, JS/TS relative
-    imports, and sibling scripts named in code (board.sh, jev.py)."""
+    imports, and sibling scripts named in code (board.sh, jev.ts)."""
     known = set(os.path.abspath(f) for f in code_files(top))
     by_dir = {}
     for k in known:
@@ -921,8 +921,8 @@ def import_graph(top: str, files: list, rel_to: str) -> list:
         code = "\n".join(ln for ln in text.split("\n") if not ln.lstrip().startswith(("#", "//")))
         for name, path in by_dir.get(fdir, {}).items():
             n = re.escape(name)
-            # a real call, not a mention: a quoted file name ("board.sh", '/jev.py') in Python/JS,
-            # or a path ending in the name ($here/jev.py, ./board.sh) in shell
+            # a real call, not a mention: a quoted file name ("board.sh", '/jev.ts') in Python/JS,
+            # or a path ending in the name ($here/jev.ts, ./board.sh) in shell
             rx = (r"""["'](?:[^"'\s]*/)?%s["']""" % n if lang != "shell"
                   else r"""(?:\$\{?\w+\}?|\)|\.)/%s(?![\w-])""" % n)
             if path != f and re.search(rx, code):

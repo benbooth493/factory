@@ -262,7 +262,7 @@ done
 #    exactly as it would without Jev.
 if [ "$(jq -r '.jev.enabled // false' "$config")" = "true" ]; then
   set +e
-  verdict=$(python3 "$here/jev.py" gate "$pr")
+  verdict=$(node "$here/jev.ts" gate "$pr")
   rc=$?
   set -e
   echo "merge-gate: risk veto: $verdict"
