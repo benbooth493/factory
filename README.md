@@ -31,7 +31,7 @@ https://benbooth493.github.io/factory/
 ```
 
 Needs `gh` (signed in with the `project` scope: `gh auth refresh -s project`),
-`jq`, `git`, bash 3.2+ and Python 3.9+.
+`jq`, `git`, bash 3.2+, Node 22.18+ and Python 3.9+.
 
 factory also **requires three skill packs**, which the lanes load as they
 work: Matt Pocock's skills, impeccable and humanizer.

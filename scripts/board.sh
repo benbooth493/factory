@@ -361,6 +361,12 @@ cmd_doctor() {
     "") echo "? could not read token scopes (fine-grained token?)" ;;
     *) echo "✗ token lacks the project scope: gh auth refresh -s project"; ok=0 ;;
   esac
+  # The .ts scripts run on node as they are, which needs 22.18 or newer.
+  if node -e 'const [a, b] = process.versions.node.split(".").map(Number); process.exit(a > 22 || (a === 22 && b >= 18) ? 0 : 1)' 2>/dev/null; then
+    echo "✓ node $(node --version)"
+  else
+    echo "✗ node 22.18 or newer is needed (found: $(node --version 2>/dev/null || echo none))"; ok=0
+  fi
   if gh repo view "$(repo)" >/dev/null 2>&1; then echo "✓ repo $(repo)"; else echo "✗ cannot see repo $(repo)"; ok=0; fi
   if fields=$(gh project field-list "$(project)" --owner "$(owner)" --format json 2>/dev/null); then
     echo "✓ project $(owner)#$(project)"
